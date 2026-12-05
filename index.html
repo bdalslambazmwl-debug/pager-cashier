@@ -24,6 +24,7 @@ button.ghost{background:transparent;color:var(--mut);border:1px solid var(--bd)}
 button.ok{background:var(--ok);color:#fff}
 button.warn{background:var(--warnbg);color:var(--warn)}
 button.dng{background:transparent;color:var(--dng);border:1px solid var(--bd);min-height:44px;padding:8px 14px;font-size:15px}
+button:disabled{opacity:.65;cursor:default}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row>input{flex:1;min-width:180px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
@@ -46,22 +47,31 @@ button.dng{background:transparent;color:var(--dng);border:1px solid var(--bd);mi
 .big.ready{background:var(--okbg)}
 .hide{display:none!important}
 .tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1}.err{color:var(--dng);margin:8px 0 0;font-size:15px}
+.customer-tools{text-align:center}
+.customer-tools button{width:100%;margin:5px 0}
+.customer-tools .hint{font-size:14px;color:var(--mut);margin:8px 0 0}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
- <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.init({
-      appId: "6982b98d-b869-44d8-aadb-2e27047e2857",
-      safari_web_id: "web.onesignal.auto.245258f0-6c6a-439f-986f-895149dbff04",
-      serviceWorkerPath: "/pager-cashier/OneSignalSDKWorker.js",
-      serviceWorkerParam: { scope: "/pager-cashier/" },
-      notifyButton: { enable: true }
-    });
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+window.PagerOneSignalReady = new Promise(function(resolve, reject) {
+  window.OneSignalDeferred.push(async function(OneSignal) {
+    try {
+      await OneSignal.init({
+        appId: "6982b98d-b869-44d8-aadb-2e27047e2857",
+        safari_web_id: "web.onesignal.auto.245258f0-6c6a-439f-986f-895149dbff04",
+        serviceWorkerPath: "/pager-cashier/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/pager-cashier/" }
+      });
+      resolve(OneSignal);
+    } catch (error) {
+      reject(error);
+    }
   });
+});
 </script>
 </head>
 <body>
@@ -71,6 +81,7 @@ button.dng{background:transparent;color:var(--dng);border:1px solid var(--bd);mi
 firebase.initializeApp({apiKey:"AIzaSyBWHcc8f_8eOwATu_zsqUF2ybgd38Zwz4w",authDomain:"pager-cashier.firebaseapp.com",projectId:"pager-cashier",storageBucket:"pager-cashier.firebasestorage.app",messagingSenderId:"195783471345",appId:"1:195783471345:web:ee1086069050f16b7d3950"});
 var auth=firebase.auth(),db=firebase.firestore();
 var app=document.getElementById('app'),user=null,rname='',authReady=false,lastQR=null,unsub=null,audioCtx=null,beepTimer=null,mode='in';
+var customerAudioCtx=null,customerRingTimer=null;
 function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function base(){return location.href.split('#')[0]}
@@ -78,7 +89,13 @@ function toAscii(s){return String(s).replace(/[\u0660-\u0669]/g,function(c){retu
 function clean(s){return String(s).replace(/[^A-Za-z0-9]/g,'').slice(0,20)}
 function token(){var a=new Uint8Array(8),t='';crypto.getRandomValues(a);for(var i=0;i<a.length;i++)t+=(a[i]%36).toString(36);return t+Date.now().toString(36).slice(-3)}
 function msg(e){var c=e&&e.code||'';if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found')return'البريد أو كلمة السر غير صحيحة';if(c==='auth/email-already-in-use')return'هذا البريد مسجل مسبقًا';if(c==='auth/weak-password')return'كلمة السر ضعيفة (6 خانات على الأقل)';if(c==='auth/invalid-email')return'صيغة البريد غير صحيحة';if(c==='auth/network-request-failed')return'تعذر الاتصال بالإنترنت';if(c==='permission-denied')return'لا تملك صلاحية لهذه العملية';return'حدث خطأ: '+(c||'غير معروف')}
-function cleanup(){if(unsub){unsub();unsub=null}}
+function stopCustomerRing(){
+ clearInterval(customerRingTimer);customerRingTimer=null;
+ if(customerAudioCtx&&customerAudioCtx.state!=='closed'){
+  try{customerAudioCtx.suspend()}catch(e){}
+ }
+}
+function cleanup(){if(unsub){unsub();unsub=null}stopCustomerRing()}
 
 auth.onAuthStateChanged(function(u){
  user=u;rname='';authReady=true;
@@ -86,6 +103,7 @@ auth.onAuthStateChanged(function(u){
  else route();
 });
 window.addEventListener('hashchange',route);
+window.addEventListener('pagehide',stopCustomerRing);
 function route(){
  cleanup();
  var m=location.hash.slice(1).match(/^c-([A-Za-z0-9]+)-([A-Za-z0-9]+)$/);
@@ -167,15 +185,105 @@ function beep(stopBtn){
 
 function customer(rid,tk){
  app.innerHTML='';
- var v=el('<div style="max-width:520px;margin:20px auto"><div class="card big" id="bx"><p class="mut">جارٍ التحميل...</p></div></div>');
- app.appendChild(v);var bx=v.querySelector('#bx');
+ var v=el('<div style="max-width:520px;margin:20px auto"><div class="card big" id="bx"><p class="mut">جارٍ التحميل...</p></div><div class="card customer-tools"><button id="enable">تفعيل التنبيهات والصوت</button><button id="ringStop" class="dng hide">إيقاف الرنة</button><p class="hint" id="hint">فعّل التنبيهات والصوت مرة واحدة على هذا الجهاز.</p></div></div>');
+ app.appendChild(v);
+ var bx=v.querySelector('#bx'),enable=v.querySelector('#enable'),ringStop=v.querySelector('#ringStop'),hint=v.querySelector('#hint');
+ var soundKey='pager_customer_sound_'+rid;
+ var soundEnabled=false,ringStopped=false,lastReady=null,orderIsReady=false;
+ try{soundEnabled=localStorage.getItem(soundKey)==='1'}catch(e){}
+ function setHint(t){hint.textContent=t}
+ function optedIn(OS){try{return !!(OS&&OS.User&&OS.User.PushSubscription&&OS.User.PushSubscription.optedIn)}catch(e){return false}}
+ function updateEnableLabel(isOn){
+  if(isOn&&soundEnabled){enable.textContent='التنبيهات والصوت مفعّلان ✓';enable.disabled=true}
+  else if(isOn){enable.textContent='تفعيل صوت الرنة';enable.disabled=false}
+  else{enable.textContent='تفعيل التنبيهات والصوت';enable.disabled=false}
+ }
+ async function refreshSubscription(){
+  try{
+   var OS=await window.PagerOneSignalReady;
+   var on=optedIn(OS);
+   updateEnableLabel(on);
+   if(on){setHint(soundEnabled?'التنبيهات والصوت مفعّلان على هذا الجهاز.':'الإشعارات مفعّلة. اضغط لتفعيل صوت الرنة على هذا الجهاز.')}
+   else{setHint('اضغط مرة واحدة واسمح بالإشعارات عندما يطلبها المتصفح.')}
+  }catch(e){
+   updateEnableLabel(false);
+   setHint('تعذر الاتصال بخدمة الإشعارات الآن. يمكنك إعادة المحاولة لاحقًا.');
+  }
+ }
+ function ringOnce(){
+  if(!orderIsReady||!soundEnabled||ringStopped)return;
+  try{
+   var AC=window.AudioContext||window.webkitAudioContext;
+   if(!AC){setHint('هذا المتصفح لا يدعم تشغيل صوت الرنة.');return}
+   if(!customerAudioCtx||customerAudioCtx.state==='closed')customerAudioCtx=new AC();
+   var resume=customerAudioCtx.resume();
+   if(resume&&resume.catch)resume.catch(function(){setHint('اضغط تفعيل الصوت للسماح بتشغيل الرنة.');});
+   if(customerAudioCtx.state==='suspended'){setHint('اضغط تفعيل الصوت لتشغيل الرنة على هذا الجهاز.');return}
+   ringStop.classList.remove('hide');
+   function tone(){
+    if(!orderIsReady||ringStopped)return;
+    try{
+     var now=customerAudioCtx.currentTime,o=customerAudioCtx.createOscillator(),g=customerAudioCtx.createGain();
+     o.type='sine';o.frequency.setValueAtTime(920,now);
+     g.gain.setValueAtTime(0.0001,now);
+     g.gain.exponentialRampToValueAtTime(0.38,now+0.025);
+     g.gain.exponentialRampToValueAtTime(0.0001,now+0.42);
+     o.connect(g);g.connect(customerAudioCtx.destination);
+     o.start(now);o.stop(now+0.45);
+    }catch(e){}
+   }
+   tone();
+   clearInterval(customerRingTimer);
+   customerRingTimer=setInterval(tone,850);
+  }catch(e){setHint('تعذر تشغيل الصوت. اضغط زر تفعيل الصوت.')}
+ }
+ enable.onclick=async function(){
+  enable.disabled=true;
+  try{
+   var AC=window.AudioContext||window.webkitAudioContext;
+   if(AC){
+    if(!customerAudioCtx||customerAudioCtx.state==='closed')customerAudioCtx=new AC();
+    await customerAudioCtx.resume();
+   }
+   soundEnabled=true;
+   try{localStorage.setItem(soundKey,'1')}catch(e){}
+   var OS=await window.PagerOneSignalReady;
+   if(!optedIn(OS)){
+    setHint('جارٍ طلب إذن الإشعارات...');
+    await OS.User.PushSubscription.optIn();
+   }
+   var active=optedIn(OS);
+   updateEnableLabel(active);
+   if(active)setHint('تم تفعيل الإشعارات والصوت على هذا الجهاز. لن تحتاج لتفعيلهما كل مرة.');
+   else setHint('تم حفظ تفضيل الصوت، لكن الإشعارات لم تتفعّل. تحقق من إذن الإشعارات في المتصفح.');
+   if(orderIsReady){ringStopped=false;ringOnce()}
+  }catch(e){
+   updateEnableLabel(false);
+   setHint('لم يكتمل تفعيل الإشعارات. تأكد من اتصال الإنترنت وإذن الإشعارات ثم أعد المحاولة.');
+  }finally{enable.disabled=false;refreshSubscription()}
+ };
+ ringStop.onclick=function(){
+  ringStopped=true;stopCustomerRing();ringStop.classList.add('hide');
+  setHint('تم إيقاف الرنة. ستبقى حالة الطلب ظاهرة هنا.');
+ };
+ refreshSubscription();
  unsub=db.collection('restaurants').doc(rid).collection('orders').doc(tk).onSnapshot(function(d){
-  if(!d.exists){bx.className='card big';bx.innerHTML='<div class="msg">الطلب غير متاح</div><p class="mut">لم يتم العثور على هذا الطلب.</p>';return}
+  if(!d.exists){orderIsReady=false;stopCustomerRing();bx.className='card big';bx.innerHTML='<div class="msg">الطلب غير متاح</div><p class="mut">لم يتم العثور على هذا الطلب.</p>';return}
   var o=d.data(),rd=o.status==='ready';
+  if(lastReady===null){lastReady=rd}
+  else if(rd!==lastReady){lastReady=rd;ringStopped=false}
+  orderIsReady=rd;
+  if(!rd){stopCustomerRing();ringStop.classList.add('hide')}
   bx.className='card big '+(rd?'ready':'prep');
   bx.innerHTML='<p class="mut">'+esc(o.rn||'')+'</p><p class="mut" style="margin:0">رقم الفاتورة</p><div class="inv">'+esc(o.inv)+'</div><div class="msg">'+(rd?'طلبك جاهز للاستلام':'طلبك قيد التجهيز')+'</div><span class="badge '+(rd?'b-ready':'b-prep')+'">'+(rd?'جاهز':'قيد التجهيز')+'</span>';
-  if(rd&&navigator.vibrate)try{navigator.vibrate([300,150,300])}catch(e){}
- },function(){bx.className='card big';bx.innerHTML='<div class="msg">تعذر تحميل الطلب</div><p class="mut">تحقق من الاتصال بالإنترنت وأعد المحاولة.</p>'});
+  if(rd){
+   if(navigator.vibrate)try{navigator.vibrate([300,150,300])}catch(e){}
+   if(soundEnabled&&!ringStopped)ringOnce();
+   else if(!soundEnabled)setHint('طلبك جاهز. فعّل الصوت والتنبيهات لتشغيل الرنة على هذا الجهاز.');
+  }
+ },function(){
+  bx.className='card big';bx.innerHTML='<div class="msg">تعذر تحميل الطلب</div><p class="mut">تحقق من الاتصال بالإنترنت وأعد المحاولة.</p>';
+ });
 }
 })();
 </script>
