@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pager Cashier</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--tx:#1d2b2a;--mut:#64766f;--pri:#1f7a6d;--pri2:#e3f2ef;--warn:#b7791f;--warnbg:#fdf3dc;--ok:#1d7a3f;--okbg:#dff3e5;--bd:#dbe5e2;--dng:#b3372f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111a19;--card:#1a2625;--tx:#e6f0ee;--mut:#93a9a3;--pri:#3fb5a3;--pri2:#1d3331;--warn:#f0c36b;--warnbg:#3a2f16;--ok:#6fd392;--okbg:#17321f;--bd:#2c3d3b;--dng:#ff8a80}}
+:root[data-theme="dark"]{--bg:#111a19;--card:#1a2625;--tx:#e6f0ee;--mut:#93a9a3;--pri:#3fb5a3;--pri2:#1d3331;--warn:#f0c36b;--warnbg:#3a2f16;--ok:#6fd392;--okbg:#17321f;--bd:#2c3d3b;--dng:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Tajawal',Tahoma,Arial,sans-serif;font-size:17px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:16px}
+h1,h2{margin:0 0 12px}h1{font-size:26px}h2{font-size:20px}
+.mut{color:var(--mut);font-size:15px}
+input{width:100%;font:inherit;font-size:20px;padding:14px 16px;border-radius:14px;border:2px solid var(--bd);background:var(--bg);color:var(--tx)}
+input:focus{outline:none;border-color:var(--pri)}
+button{font:inherit;font-weight:700;font-size:18px;border:0;border-radius:14px;padding:14px 20px;cursor:pointer;background:var(--pri);color:#fff;min-height:52px}
+button.sec{background:var(--pri2);color:var(--pri)}
+button.ghost{background:transparent;color:var(--mut);border:1px solid var(--bd)}
+button.ok{background:var(--ok);color:#fff}
+button.warn{background:var(--warnbg);color:var(--warn)}
+button.dng{background:transparent;color:var(--dng);border:1px solid var(--bd);min-height:44px;padding:8px 14px;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1;min-width:180px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.qrbox{text-align:center}
+.qrbox .q{background:#fff;padding:12px;border-radius:14px;display:inline-block;line-height:0}
+.qrbox .q svg,.qrbox .q img{width:220px;height:220px}
+.inv{font-size:34px;font-weight:800;direction:ltr;unicode-bidi:isolate}
+.order{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.order .n{font-size:24px;font-weight:800;direction:ltr;unicode-bidi:isolate;min-width:80px}
+.badge{padding:4px 14px;border-radius:99px;font-weight:700;font-size:15px}
+.b-prep{background:var(--warnbg);color:var(--warn)}.b-ready{background:var(--okbg);color:var(--ok)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{min-height:46px;padding:8px 16px;font-size:16px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.big{text-align:center;padding:36px 16px}
+.big .msg{font-size:30px;font-weight:800;margin:14px 0}
+.big.prep .msg{color:var(--warn)}.big.ready .msg{color:var(--ok)}
+.big.ready{background:var(--okbg)}
+.hide{display:none!important}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1}.err{color:var(--dng);margin:8px 0 0;font-size:15px}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function(){
+firebase.initializeApp({apiKey:"AIzaSyBWHcc8f_8eOwATu_zsqUF2ybgd38Zwz4w",authDomain:"pager-cashier.firebaseapp.com",projectId:"pager-cashier",storageBucket:"pager-cashier.firebasestorage.app",messagingSenderId:"195783471345",appId:"1:195783471345:web:ee1086069050f16b7d3950"});
+var auth=firebase.auth(),db=firebase.firestore();
+var app=document.getElementById('app'),user=null,rname='',authReady=false,lastQR=null,unsub=null,audioCtx=null,beepTimer=null,mode='in';
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function base(){return location.href.split('#')[0]}
+function toAscii(s){return String(s).replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-1632}).replace(/[\u06F0-\u06F9]/g,function(c){return c.charCodeAt(0)-1776})}
+function clean(s){return String(s).replace(/[^A-Za-z0-9]/g,'').slice(0,20)}
+function token(){var a=new Uint8Array(8),t='';crypto.getRandomValues(a);for(var i=0;i<a.length;i++)t+=(a[i]%36).toString(36);return t+Date.now().toString(36).slice(-3)}
+function msg(e){var c=e&&e.code||'';if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found')return'البريد أو كلمة السر غير صحيحة';if(c==='auth/email-already-in-use')return'هذا البريد مسجل مسبقًا';if(c==='auth/weak-password')return'كلمة السر ضعيفة (6 خانات على الأقل)';if(c==='auth/invalid-email')return'صيغة البريد غير صحيحة';if(c==='auth/network-request-failed')return'تعذر الاتصال بالإنترنت';if(c==='permission-denied')return'لا تملك صلاحية لهذه العملية';return'حدث خطأ: '+(c||'غير معروف')}
+function cleanup(){if(unsub){unsub();unsub=null}}
+
+auth.onAuthStateChanged(function(u){
+ user=u;rname='';authReady=true;
+ if(u){db.collection('restaurants').doc(u.uid).get().then(function(d){rname=d.exists?d.data().name:u.email;route()}).catch(function(){rname=u.email;route()})}
+ else route();
+});
+window.addEventListener('hashchange',route);
+function route(){
+ cleanup();
+ var m=location.hash.slice(1).match(/^c-([A-Za-z0-9]+)-([A-Za-z0-9]+)$/);
+ if(m){customer(m[1],m[2]);return}
+ if(!authReady){app.innerHTML='<p class="mut" style="text-align:center;margin-top:60px">جارٍ التحميل...</p>';return}
+ if(user)cashier();else login();
+}
+
+function login(){
+ app.innerHTML='';
+ var v=el('<div class="card" style="max-width:460px;margin:30px auto"><h1>Pager Cashier</h1><p class="mut">نظام تنبيه العملاء عند جاهزية الطلب</p><div class="tabs"><button id="t1">دخول</button><button id="t2" class="sec">حساب مطعم جديد</button></div><div id="nw" class="hide"><p>اسم المطعم</p><input id="rn" autocomplete="off"></div><p>البريد الإلكتروني</p><input id="em" type="email" dir="ltr" autocomplete="email"><p>كلمة السر</p><input id="pw" type="password" dir="ltr" autocomplete="current-password"><p class="err" id="er"></p><div class="row" style="margin-top:12px"><button id="go" style="flex:1">دخول</button></div></div>');
+ app.appendChild(v);
+ var nw=v.querySelector('#nw'),go=v.querySelector('#go'),er=v.querySelector('#er');
+ function setMode(m){mode=m;nw.classList.toggle('hide',m==='in');go.textContent=m==='in'?'دخول':'إنشاء الحساب';v.querySelector('#t1').className=m==='in'?'':'sec';v.querySelector('#t2').className=m==='in'?'sec':'';er.textContent=''}
+ v.querySelector('#t1').onclick=function(){setMode('in')};
+ v.querySelector('#t2').onclick=function(){setMode('up')};
+ setMode(mode);
+ go.onclick=function(){
+  var em=v.querySelector('#em').value.trim(),pw=v.querySelector('#pw').value,n=v.querySelector('#rn').value.trim();er.textContent='';
+  if(!em||!pw){er.textContent='أدخل البريد وكلمة السر';return}
+  if(mode==='up'&&!n){er.textContent='أدخل اسم المطعم';return}
+  go.disabled=true;
+  if(mode==='in'){auth.signInWithEmailAndPassword(em,pw).catch(function(e){er.textContent=msg(e);go.disabled=false})}
+  else{auth.createUserWithEmailAndPassword(em,pw).then(function(c){return db.collection('restaurants').doc(c.user.uid).set({name:n,t:Date.now()}).then(function(){rname=n;route()})}).catch(function(e){er.textContent=msg(e);go.disabled=false})}
+ };
+}
+
+function cashier(){
+ app.innerHTML='';
+ var v=el('<div><div class="top"><div><h1 id="t"></h1><span class="mut">لوحة الكاشير</span></div><div class="row"><button class="ghost hide" id="stop">إيقاف الصوت</button><button class="ghost" id="out">خروج</button></div></div><div class="grid"><div><div class="card"><h2>طلب جديد</h2><div class="row"><input id="iv" placeholder="رقم الفاتورة" autocomplete="off"><button id="mk">إنشاء الطلب</button></div><p class="err" id="er"></p></div><div class="card"><h2>الطلبات الحالية</h2><div id="ls"><p class="mut">جارٍ التحميل...</p></div></div></div><div class="card qrbox" id="qb"></div></div></div>');
+ v.querySelector('#t').textContent=rname;app.appendChild(v);
+ var ls=v.querySelector('#ls'),qb=v.querySelector('#qb'),er=v.querySelector('#er'),stop=v.querySelector('#stop'),orders=[];
+ var col=db.collection('restaurants').doc(user.uid).collection('orders');
+ v.querySelector('#out').onclick=function(){stopBeep();lastQR=null;auth.signOut()};
+ stop.onclick=stopBeep;
+ function showQR(tk,inv){
+  lastQR=[tk,inv];var q=qrcode(0,'M');q.addData(base()+'#c-'+user.uid+'-'+tk);q.make();
+  qb.innerHTML='<h2>امسح لمتابعة الطلب</h2><div class="q">'+q.createSvgTag({cellSize:6,margin:0,scalable:true})+'</div><p class="mut" style="margin:10px 0 0">رقم الفاتورة</p><div class="inv">'+esc(inv)+'</div>';
+ }
+ function draw(){
+  ls.innerHTML='';
+  if(!orders.length)ls.innerHTML='<p class="mut">لا توجد طلبات حاليًا</p>';
+  orders.forEach(function(o){
+   var d=el('<div class="order"><span class="n"></span><span class="badge"></span><div class="acts"><button class="warn" data-s="prep">قيد التجهيز</button><button class="ok" data-s="ready">جاهز</button><button class="sec" data-s="qr">QR</button><button class="dng" data-s="del">إزالة</button></div></div>');
+   d.querySelector('.n').textContent=o.inv;
+   var b=d.querySelector('.badge'),rd=o.status==='ready';b.textContent=rd?'جاهز':'قيد التجهيز';b.className='badge '+(rd?'b-ready':'b-prep');
+   d.querySelector('.acts').onclick=function(e){var s=e.target.getAttribute&&e.target.getAttribute('data-s');if(!s)return;er.textContent='';
+    if(s==='qr'){showQR(o.id,o.inv);return}
+    if(s==='del'){col.doc(o.id).delete().catch(function(x){er.textContent=msg(x)});if(lastQR&&lastQR[0]===o.id){lastQR=null;qb.innerHTML=''}return}
+    col.doc(o.id).update({status:s}).catch(function(x){er.textContent=msg(x)});
+    if(s==='ready')beep(stop)};
+   ls.appendChild(d)});
+ }
+ unsub=col.orderBy('t','desc').onSnapshot(function(sn){orders=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x});draw()},function(e){ls.innerHTML='<p class="err">'+esc(msg(e))+'</p>'});
+ function make(){
+  var inv=clean(toAscii(v.querySelector('#iv').value.trim()));er.textContent='';
+  if(!inv){er.textContent='أدخل رقم الفاتورة (أحرف إنجليزية أو أرقام فقط)';return}
+  var ex=orders.filter(function(z){return z.inv===inv})[0];
+  if(ex){er.textContent='رقم الفاتورة موجود مسبقًا';showQR(ex.id,ex.inv);return}
+  var tk=token();
+  col.doc(tk).set({inv:inv,status:'prep',t:Date.now(),rn:rname}).then(function(){v.querySelector('#iv').value='';showQR(tk,inv)}).catch(function(e){er.textContent=msg(e)});
+ }
+ v.querySelector('#mk').onclick=make;
+ v.querySelector('#iv').onkeydown=function(e){if(e.key==='Enter')make()};
+ if(lastQR)showQR(lastQR[0],lastQR[1]);
+}
+
+function stopBeep(){clearTimeout(beepTimer);beepTimer=null;var s=document.getElementById('stop');if(s)s.classList.add('hide')}
+function beep(stopBtn){
+ stopBeep();
+ try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){return}
+ var n=0;if(stopBtn)stopBtn.classList.remove('hide');
+ (function one(){
+  if(n>=5){stopBeep();return}n++;
+  try{var t=audioCtx.currentTime,c=audioCtx.createDynamicsCompressor(),g=audioCtx.createGain();g.gain.setValueAtTime(1,t);g.gain.setValueAtTime(1,t+0.55);g.gain.linearRampToValueAtTime(0.0001,t+0.62);c.connect(g);g.connect(audioCtx.destination);[[880,'square'],[1320,'square'],[660,'sawtooth']].forEach(function(f){var o=audioCtx.createOscillator(),v=audioCtx.createGain();o.type=f[1];o.frequency.setValueAtTime(f[0],t);o.frequency.setValueAtTime(f[0]*1.26,t+0.3);v.gain.value=0.55;o.connect(v);v.connect(c);o.start(t);o.stop(t+0.65)})}catch(e){}
+  beepTimer=setTimeout(one,1000);
+ })();
+}
+
+function customer(rid,tk){
+ app.innerHTML='';
+ var v=el('<div style="max-width:520px;margin:20px auto"><div class="card big" id="bx"><p class="mut">جارٍ التحميل...</p></div></div>');
+ app.appendChild(v);var bx=v.querySelector('#bx');
+ unsub=db.collection('restaurants').doc(rid).collection('orders').doc(tk).onSnapshot(function(d){
+  if(!d.exists){bx.className='card big';bx.innerHTML='<div class="msg">الطلب غير متاح</div><p class="mut">لم يتم العثور على هذا الطلب.</p>';return}
+  var o=d.data(),rd=o.status==='ready';
+  bx.className='card big '+(rd?'ready':'prep');
+  bx.innerHTML='<p class="mut">'+esc(o.rn||'')+'</p><p class="mut" style="margin:0">رقم الفاتورة</p><div class="inv">'+esc(o.inv)+'</div><div class="msg">'+(rd?'طلبك جاهز للاستلام':'طلبك قيد التجهيز')+'</div><span class="badge '+(rd?'b-ready':'b-prep')+'">'+(rd?'جاهز':'قيد التجهيز')+'</span>';
+  if(rd&&navigator.vibrate)try{navigator.vibrate([300,150,300])}catch(e){}
+ },function(){bx.className='card big';bx.innerHTML='<div class="msg">تعذر تحميل الطلب</div><p class="mut">تحقق من الاتصال بالإنترنت وأعد المحاولة.</p>'});
+}
+})();
+</script>
+</body>
+</html>
