@@ -154,7 +154,7 @@ function cashier(){
     if(s==='qr'){showQR(o.id,o.inv);return}
     if(s==='del'){col.doc(o.id).delete().catch(function(x){er.textContent=msg(x)});if(lastQR&&lastQR[0]===o.id){lastQR=null;qb.innerHTML=''}return}
     col.doc(o.id).update({status:s}).catch(function(x){er.textContent=msg(x)});
-    if(s==='ready')beep(stop)};
+
    ls.appendChild(d)});
  }
  unsub=col.orderBy('t','desc').onSnapshot(function(sn){orders=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x});draw()},function(e){ls.innerHTML='<p class="err">'+esc(msg(e))+'</p>'});
