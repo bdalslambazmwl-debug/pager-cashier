@@ -50,6 +50,19 @@ button.dng{background:transparent;color:var(--dng);border:1px solid var(--bd);mi
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+ <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "6982b98d-b869-44d8-aadb-2e27047e2857",
+      safari_web_id: "web.onesignal.auto.245258f0-6c6a-439f-986f-895149dbff04",
+      serviceWorkerPath: "/pager-cashier/OneSignalSDKWorker.js",
+      serviceWorkerParam: { scope: "/pager-cashier/" },
+      notifyButton: { enable: true }
+    });
+  });
+</script>
 </head>
 <body>
 <div class="wrap" id="app"></div>
