@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -10,23 +11,58 @@
 :root{--bg:#f4f7f6;--card:#fff;--tx:#1d2b2a;--mut:#64766f;--pri:#1f7a6d;--pri2:#e3f2ef;--warn:#b7791f;--warnbg:#fdf3dc;--ok:#1d7a3f;--okbg:#dff3e5;--bd:#dbe5e2;--dng:#b3372f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111a19;--card:#1a2625;--tx:#e6f0ee;--mut:#93a9a3;--pri:#3fb5a3;--pri2:#1d3331;--warn:#f0c36b;--warnbg:#3a2f16;--ok:#6fd392;--okbg:#17321f;--bd:#2c3d3b;--dng:#ff8a80}}
 :root[data-theme="dark"]{--bg:#111a19;--card:#1a2625;--tx:#e6f0ee;--mut:#93a9a3;--pri:#3fb5a3;--pri2:#1d3331;--warn:#f0c36b;--warnbg:#3a2f16;--ok:#6fd392;--okbg:#17321f;--bd:#2c3d3b;--dng:#ff8a80}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:'Tajawal',Tahoma,Arial,sans-serif;font-size:17px;line-height:1.6}
-.wrap{max-width:980px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:16px}
-h1,h2{margin:0 0 12px}h1{font-size:26px}h2{font-size:20px}.mut{color:var(--mut);font-size:15px}
-input{width:100%;font:inherit;font-size:20px;padding:14px 16px;border-radius:14px;border:2px solid var(--bd);background:var(--bg);color:var(--tx)}input:focus{outline:none;border-color:var(--pri)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Tajawal',Tahoma,Arial,sans-serif;font-size:17px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:16px}
+h1,h2{margin:0 0 12px}
+h1{font-size:26px}
+h2{font-size:20px}
+.mut{color:var(--mut);font-size:15px}
+input{width:100%;font:inherit;font-size:20px;padding:14px 16px;border-radius:14px;border:2px solid var(--bd);background:var(--bg);color:var(--tx)}
+input:focus{outline:none;border-color:var(--pri)}
 button{font:inherit;font-weight:700;font-size:18px;border:0;border-radius:14px;padding:14px 20px;cursor:pointer;background:var(--pri);color:#fff;min-height:52px}
-button.sec{background:var(--pri2);color:var(--pri)}button.ghost{background:transparent;color:var(--mut);border:1px solid var(--bd)}button.ok{background:var(--ok);color:#fff}button.warn{background:var(--warnbg);color:var(--warn)}button.dng{background:transparent;color:var(--dng);border:1px solid var(--bd);min-height:44px;padding:8px 14px;font-size:15px}button:disabled{opacity:.65;cursor:default}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>input{flex:1;min-width:180px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.grid{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}@media(max-width:760px){.grid{grid-template-columns:1fr}}
-.qrbox{text-align:center}.qrbox .q{background:#fff;padding:8px;border-radius:14px;display:inline-block;line-height:0}.qrbox .q svg,.qrbox .q img{width:160px;height:160px}
-.inv{font-size:34px;font-weight:800;direction:ltr;unicode-bidi:isolate}.order{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px}
-.order .n{font-size:24px;font-weight:800;direction:ltr;unicode-bidi:isolate;min-width:80px}.badge{padding:4px 14px;border-radius:99px;font-weight:700;font-size:15px}.b-prep{background:var(--warnbg);color:var(--warn)}.b-ready{background:var(--okbg);color:var(--ok)}
-.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button{min-height:46px;padding:8px 16px;font-size:16px}.big{text-align:center;padding:36px 16px}.big .msg{font-size:30px;font-weight:800;margin:14px 0}
-.big.prep .msg{color:var(--warn)}.big.ready .msg{color:var(--ok)}.big.ready{background:var(--okbg)}.big.received .msg{color:var(--ok)}.hide{display:none!important}
-.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1}.err{color:var(--dng);margin:8px 0 0;font-size:15px}
-.customer-tools{text-align:center}.customer-tools button{width:100%;margin:5px 0}.customer-tools .hint{font-size:14px;color:var(--mut);margin:8px 0 0}
+button.sec{background:var(--pri2);color:var(--pri)}
+button.ghost{background:transparent;color:var(--mut);border:1px solid var(--bd)}
+button.ok{background:var(--ok);color:#fff}
+button.warn{background:var(--warnbg);color:var(--warn)}
+button.dng{background:transparent;color:var(--dng);border:1px solid var(--bd);min-height:44px;padding:8px 14px;font-size:15px}
+button:disabled{opacity:.65;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1;min-width:180px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.qrbox{text-align:center}
+.qrbox .q{background:#fff;padding:8px;border-radius:14px;display:inline-block;line-height:0}
+.qrbox .q svg,.qrbox .q img{width:160px;height:160px}
+.inv{font-size:34px;font-weight:800;direction:ltr;unicode-bidi:isolate}
+.order{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.order .n{font-size:24px;font-weight:800;direction:ltr;unicode-bidi:isolate;min-width:80px}
+.badge{padding:4px 14px;border-radius:99px;font-weight:700;font-size:14px}
+.b-prep{background:var(--warnbg);color:var(--warn)}
+.b-ready{background:var(--okbg);color:var(--ok)}
+.b-off{background:var(--warnbg);color:var(--warn)}
+.b-on{background:var(--okbg);color:var(--ok)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{min-height:46px;padding:8px 16px;font-size:16px}
+.big{text-align:center;padding:36px 16px}
+.big .msg{font-size:30px;font-weight:800;margin:14px 0}
+.big.prep .msg{color:var(--warn)}
+.big.ready .msg{color:var(--ok)}
+.big.ready{background:var(--okbg)}
+.big.received .msg{color:var(--ok)}
+.hide{display:none!important}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1}
+.err{color:var(--dng);margin:8px 0 0;font-size:15px}
+.customer-tools{text-align:center}
+.customer-tools button{width:100%;margin:5px 0}
+.customer-tools .hint{font-size:14px;color:var(--mut);margin:8px 0 0}
 .review-btn{display:block;text-decoration:none;background:var(--pri);color:white;border-radius:14px;padding:13px 18px;font-weight:700;margin-top:18px}
+.status-lines{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 </style>
+
 <script>
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 window.PagerOneSignalReady=new Promise(function(resolve,reject){
@@ -45,8 +81,12 @@ window.PagerOneSignalReady=new Promise(function(resolve,reject){
 </script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
+
 <body>
-<div class="wrap" id="app"><p class="mut" style="text-align:center;margin-top:60px">جارٍ تحميل النظام...</p></div>
+<div class="wrap" id="app">
+<p class="mut" style="text-align:center;margin-top:60px">جارٍ تحميل النظام...</p>
+</div>
+
 <script>
 (function(){
 var app=document.getElementById('app');
@@ -230,12 +270,21 @@ try{
    if(!currentOrders.length)ls.innerHTML='<p class="mut">لا توجد طلبات حاليًا</p>';
 
    currentOrders.forEach(function(o){
-    var d=el('<div class="order"><span class="n"></span><span class="badge"></span><div class="acts"><button class="warn" data-s="prep">قيد التجهيز</button><button class="ok" data-s="ready">جاهز</button><button class="sec" data-s="qr">QR</button><button class="dng" data-s="received">تم الاستلام</button></div></div>');
+    var d=el('<div class="order"><span class="n"></span><div style="flex:1;min-width:150px"><div class="badge status-b"></div><div class="status-lines" style="margin-top:7px"><span class="badge sound-b"></span><span class="badge push-b"></span></div></div><div class="acts"><button class="warn" data-s="prep">قيد التجهيز</button><button class="ok" data-s="ready">جاهز</button><button class="sec" data-s="qr">QR</button><button class="dng" data-s="received">تم الاستلام</button></div></div>');
 
     d.querySelector('.n').textContent=o.inv;
-    var b=d.querySelector('.badge'),rd=o.status==='ready';
+
+    var b=d.querySelector('.status-b'),rd=o.status==='ready';
     b.textContent=rd?'جاهز':'قيد التجهيز';
-    b.className='badge '+(rd?'b-ready':'b-prep');
+    b.className='badge status-b '+(rd?'b-ready':'b-prep');
+
+    var sound=d.querySelector('.sound-b');
+    sound.textContent=o.customerSoundEnabled?'الصوت مفعّل':'الصوت غير مفعّل';
+    sound.className='badge sound-b '+(o.customerSoundEnabled?'b-on':'b-off');
+
+    var push=d.querySelector('.push-b');
+    push.textContent=o.pushSubscriptionId?'الإشعارات مفعّلة':'الإشعارات غير مفعّلة';
+    push.className='badge push-b '+(o.pushSubscriptionId?'b-on':'b-off');
 
     d.querySelector('.acts').onclick=function(e){
      var s=e.target.getAttribute&&e.target.getAttribute('data-s');
@@ -252,8 +301,12 @@ try{
      col.doc(o.id).update({status:s}).then(async function(){
       if(s!=='ready')return;
 
+      var soundMessage=o.customerSoundEnabled?
+       'الصوت مفعّل لدى العميل.':
+       'تنبيه: العميل لم يفعّل الصوت.';
+
       if(!o.pushSubscriptionId){
-       er.textContent='تم تحديث الطلب إلى جاهز، لكن العميل لم يفعّل الإشعارات لهذا الطلب.';
+       er.textContent='تم تحديث الطلب إلى جاهز. '+soundMessage+' والإشعارات غير مفعّلة لدى العميل.';
        return;
       }
 
@@ -265,12 +318,12 @@ try{
        });
 
        if(!response.ok){
-        er.textContent='تم تحديث الطلب، لكن تعذر إرسال الإشعار.';
+        er.textContent='تم تحديث الطلب إلى جاهز. '+soundMessage+' لكن تعذر إرسال الإشعار.';
        }else{
-        er.textContent='تم تحديث الطلب وإرسال طلب الإشعار للعميل.';
+        er.textContent='تم تحديث الطلب وإرسال طلب الإشعار. '+soundMessage;
        }
       }catch(error){
-       er.textContent='تم تحديث الطلب، لكن تعذر الاتصال بخدمة الإشعارات.';
+       er.textContent='تم تحديث الطلب إلى جاهز. '+soundMessage+' تعذر الاتصال بخدمة الإشعارات.';
       }
      }).catch(function(x){
       er.textContent=msg(x);
@@ -311,7 +364,14 @@ try{
 
    var tk=token();
 
-   col.doc(tk).set({inv:inv,status:'prep',t:Date.now(),rn:rname})
+   col.doc(tk).set({
+    inv:inv,
+    status:'prep',
+    t:Date.now(),
+    rn:rname,
+    customerSoundEnabled:false,
+    pushSubscriptionId:null
+   })
     .then(function(){
      v.querySelector('#iv').value='';
      showQR(tk,inv);
@@ -328,12 +388,14 @@ try{
  function customer(rid,tk){
   app.innerHTML='';
 
-  var v=el('<div style="max-width:520px;margin:20px auto"><div class="card big" id="bx"><p class="mut">جارٍ التحميل...</p></div><div class="card customer-tools"><button id="enable">تفعيل صوت الرنة</button><button id="ringStop" class="dng hide">إيقاف الرنة</button><p class="hint" id="hint">اضغط لتفعيل الصوت على هذا الجهاز. قد يطلب المتصفح إذن الإشعارات.</p></div></div>');
+  var v=el('<div style="max-width:520px;margin:20px auto"><div class="card big" id="bx"><p class="mut">جارٍ التحميل...</p></div><div class="card customer-tools"><button id="enable">تفعيل صوت الرنة والإشعارات</button><button id="ringStop" class="dng hide">إيقاف الرنة</button><p class="hint" id="hint">اضغط لتفعيل الصوت والسماح بالإشعارات على هذا الجهاز.</p></div></div>');
 
   app.appendChild(v);
 
   var bx=v.querySelector('#bx'),enable=v.querySelector('#enable'),ringStop=v.querySelector('#ringStop'),hint=v.querySelector('#hint');
   var soundEnabled=false,ringStopped=false,lastReady=null,orderIsReady=false;
+  var col=db.collection('restaurants').doc(rid).collection('orders').doc(tk);
+  var activationStarted=false;
 
   function setHint(t){hint.textContent=t}
 
@@ -343,8 +405,7 @@ try{
   }
 
   function updateEnableLabel(){
-   enable.textContent=soundEnabled?'الصوت مفعّل ✓':'تفعيل صوت الرنة';
-   enable.disabled=false;
+   enable.textContent=soundEnabled?'الصوت مفعّل ✓':'تفعيل صوت الرنة والإشعارات';
   }
 
   function playTone(){
@@ -373,20 +434,16 @@ try{
 
    try{
     var AC=window.AudioContext||window.webkitAudioContext;
-
-    if(!AC){
-     setHint('هذا المتصفح لا يدعم تشغيل الصوت.');
-     return;
-    }
+    if(!AC)return;
 
     if(!customerAudioCtx||customerAudioCtx.state==='closed')customerAudioCtx=new AC();
-
     if(customerAudioCtx.state!=='running')await customerAudioCtx.resume();
 
     if(customerAudioCtx.state!=='running'){
      soundEnabled=false;
      updateEnableLabel();
      setHint('اضغط تفعيل صوت الرنة للسماح بتشغيلها.');
+     col.update({customerSoundEnabled:false}).catch(function(){});
      return;
     }
 
@@ -400,6 +457,7 @@ try{
     soundEnabled=false;
     updateEnableLabel();
     setHint('تعذر تشغيل الصوت. اضغط زر التفعيل مجددًا.');
+    col.update({customerSoundEnabled:false}).catch(function(){});
    }
   }
 
@@ -423,7 +481,6 @@ try{
    soundEnabled=true;
    updateEnableLabel();
    playTone();
-   setHint('الصوت مفعّل. ستعمل الرنة عند جاهزية الطلب.');
 
    if(orderIsReady){
     ringStopped=false;
@@ -434,55 +491,68 @@ try{
   }
 
   enable.onclick=async function(){
+   if(activationStarted)return;
+   activationStarted=true;
    enable.disabled=true;
 
+   var soundOK=false,pushOK=false;
+   var subscriptionId=null;
+   var messages=[];
+
    try{
-    var ok=await activateSound();
+    soundOK=await activateSound();
+   }catch(soundError){
+    soundOK=false;
+   }
 
-    if(ok){
-     try{
-      var OS=await window.PagerOneSignalReady;
+   try{
+    var OS=await window.PagerOneSignalReady;
 
-      if(!optedIn(OS)){
-       await OS.User.PushSubscription.optIn();
-      }
-
-      var subscriptionId=null;
-
-      for(var attempt=0;attempt<5;attempt++){
-       subscriptionId=OS.User.PushSubscription.id;
-
-       if(optedIn(OS)&&subscriptionId)break;
-
-       await new Promise(function(resolve){
-        setTimeout(resolve,1000);
-       });
-      }
-
-      if(optedIn(OS)&&subscriptionId){
-       await db.collection('restaurants')
-        .doc(rid)
-        .collection('orders')
-        .doc(tk)
-        .update({pushSubscriptionId:subscriptionId});
-
-       setHint('الصوت مفعّل والإشعارات مفعّلة لهذا الطلب.');
-      }else{
-       setHint('الصوت مفعّل، لكن لم يكتمل اشتراك الإشعارات. اسمح بالإشعارات وحاول مجددًا.');
-      }
-
-     }catch(pushError){
-      setHint('الصوت مفعّل. تعذر تفعيل الإشعارات حاليًا؛ يمكنك المحاولة لاحقًا.');
-     }
+    if(!optedIn(OS)){
+     await OS.User.PushSubscription.optIn();
     }
 
-   }catch(e){
-    soundEnabled=false;
-    updateEnableLabel();
-    setHint('تعذر تفعيل الصوت. تحقق من إعدادات الصوت وحاول مجددًا.');
-   }finally{
-    enable.disabled=false;
+    for(var attempt=0;attempt<8;attempt++){
+     subscriptionId=OS.User.PushSubscription.id;
+
+     if(optedIn(OS)&&subscriptionId)break;
+
+     await new Promise(function(resolve){setTimeout(resolve,1000)});
+    }
+
+    if(optedIn(OS)&&subscriptionId){
+     pushOK=true;
+    }
+   }catch(pushError){
+    pushOK=false;
    }
+
+   try{
+    await col.set({
+     customerSoundEnabled:soundOK,
+     pushSubscriptionId:pushOK?subscriptionId:null,
+     customerActivationAt:Date.now()
+    },{merge:true});
+   }catch(saveError){
+    messages.push('تعذر حفظ حالة التفعيل');
+   }
+
+   if(soundOK)messages.push('الصوت مفعّل');
+   else messages.push('الصوت غير مفعّل');
+
+   if(pushOK)messages.push('الإشعارات مفعّلة');
+   else messages.push('الإشعارات لم تكتمل');
+
+   setHint(messages.join(' — ')+'.');
+
+   if(soundOK){
+    updateEnableLabel();
+   }else{
+    enable.textContent='إعادة محاولة تفعيل الصوت والإشعارات';
+   }
+
+   enable.disabled=false;
+   activationStarted=false;
   };
 
   ringStop.onclick=function(){
@@ -498,62 +568,66 @@ try{
    setHint('تم إيقاف الرنة. ستبقى حالة الطلب ظاهرة هنا.');
   };
 
-  window.PagerOneSignalReady.then(async function(OS){
+  col.update({
+   customerSoundEnabled:false,
+   customerPageOpenedAt:Date.now()
+  }).catch(function(){});
+
+  window.PagerOneSignalReady.then(function(OS){
    if(!optedIn(OS)){
-    setHint('الصوت غير مفعّل بعد. اضغط الزر لتفعيله. ويمكنك السماح بالإشعارات أيضًا.');
+    setHint('اضغط الزر لتفعيل الصوت والسماح بإشعارات الطلب.');
    }
   }).catch(function(){
-   setHint('يمكنك تفعيل الصوت الآن. خدمة الإشعارات غير متاحة مؤقتًا.');
+   setHint('يمكنك تفعيل الصوت. خدمة الإشعارات غير متاحة حاليًا.');
   });
 
-  unsub=db.collection('restaurants').doc(rid).collection('orders').doc(tk)
-   .onSnapshot(function(d){
-    if(!d.exists){
-     orderIsReady=false;
-     stopCustomerRing();
-     bx.className='card big';
-     bx.innerHTML='<div class="msg">الطلب غير متاح</div><p class="mut">لم يتم العثور على هذا الطلب.</p>';
-     return;
-    }
-
-    var o=d.data();
-
-    if(o.status==='received'){
-     orderIsReady=false;
-     stopCustomerRing();
-     ringStop.classList.add('hide');
-     bx.className='card big received';
-     bx.innerHTML='<div class="msg">تم استلام طلبك بنجاح</div><p class="mut">شكرًا لزيارتكم، نتمنى لكم تجربة سعيدة.</p><a class="review-btn" href="https://goo.gl/maps/eSzTgnPMHvyhgfdF7" target="_blank" rel="noopener">قيّم تجربتك على Google</a>';
-     return;
-    }
-
-    var rd=o.status==='ready';
-
-    if(lastReady===null)lastReady=rd;
-    else if(rd!==lastReady){
-     lastReady=rd;
-     ringStopped=false;
-    }
-
-    orderIsReady=rd;
-
-    if(!rd){
-     stopCustomerRing();
-     ringStop.classList.add('hide');
-    }
-
-    bx.className='card big '+(rd?'ready':'prep');
-    bx.innerHTML='<p class="mut">'+esc(o.rn||'')+'</p><p class="mut" style="margin:0">رقم الفاتورة</p><div class="inv">'+esc(o.inv)+'</div><div class="msg">'+(rd?'طلبك جاهز للاستلام':'طلبك قيد التجهيز')+'</div><span class="badge '+(rd?'b-ready':'b-prep')+'">'+(rd?'جاهز':'قيد التجهيز')+'</span>';
-
-    if(rd){
-     if(navigator.vibrate)try{navigator.vibrate([300,150,300])}catch(e){}
-     if(soundEnabled&&!ringStopped)ringOnce();
-     else if(!soundEnabled)setHint('طلبك جاهز. اضغط تفعيل صوت الرنة لسماع التنبيه.');
-    }
-   },function(){
+  unsub=col.onSnapshot(function(d){
+   if(!d.exists){
+    orderIsReady=false;
+    stopCustomerRing();
     bx.className='card big';
-    bx.innerHTML='<div class="msg">تعذر تحميل الطلب</div><p class="mut">تحقق من الاتصال بالإنترنت وأعد المحاولة.</p>';
-   });
+    bx.innerHTML='<div class="msg">الطلب غير متاح</div><p class="mut">لم يتم العثور على هذا الطلب.</p>';
+    return;
+   }
+
+   var o=d.data();
+
+   if(o.status==='received'){
+    orderIsReady=false;
+    stopCustomerRing();
+    ringStop.classList.add('hide');
+    bx.className='card big received';
+    bx.innerHTML='<div class="msg">تم استلام طلبك بنجاح</div><p class="mut">شكرًا لزيارتكم، نتمنى لكم تجربة سعيدة.</p><a class="review-btn" href="https://goo.gl/maps/eSzTgnPMHvyhgfdF7" target="_blank" rel="noopener">قيّم تجربتك على Google</a>';
+    return;
+   }
+
+   var rd=o.status==='ready';
+
+   if(lastReady===null)lastReady=rd;
+   else if(rd!==lastReady){
+    lastReady=rd;
+    ringStopped=false;
+   }
+
+   orderIsReady=rd;
+
+   if(!rd){
+    stopCustomerRing();
+    ringStop.classList.add('hide');
+   }
+
+   bx.className='card big '+(rd?'ready':'prep');
+   bx.innerHTML='<p class="mut">'+esc(o.rn||'')+'</p><p class="mut" style="margin:0">رقم الفاتورة</p><div class="inv">'+esc(o.inv)+'</div><div class="msg">'+(rd?'طلبك جاهز للاستلام':'طلبك قيد التجهيز')+'</div><span class="badge '+(rd?'b-ready':'b-prep')+'">'+(rd?'جاهز':'قيد التجهيز')+'</span>';
+
+   if(rd){
+    if(navigator.vibrate)try{navigator.vibrate([300,150,300])}catch(e){}
+    if(soundEnabled&&!ringStopped)ringOnce();
+    else if(!soundEnabled)setHint('طلبك جاهز للاستلام. اضغط تفعيل صوت الرنة لسماع التنبيه.');
+   }
+  },function(){
+   bx.className='card big';
+   bx.innerHTML='<div class="msg">تعذر تحميل الطلب</div><p class="mut">تحقق من الاتصال بالإنترنت وأعد المحاولة.</p>';
+  });
  }
 
 }catch(e){
