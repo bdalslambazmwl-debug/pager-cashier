@@ -207,7 +207,20 @@ function adminPanel(){
     try{await d.ref.update({active:true,subscriptionUntil:firebase.firestore.Timestamp.fromDate(until),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});adminPanel()}catch(z){alert(msg(z))}
    };list.appendChild(card)
   })
- }).catch(e=>{list.innerHTML='<p class="err">'+esc(msg(e))+'</p>'});
+ }).catch(e=>{
+  var code=e&&e.code?e.code:'بدون رمز';
+  var detail=e&&e.message?e.message:'لا توجد تفاصيل';
+  list.innerHTML=
+   '<div class="err"><b>تعذر تحميل قائمة المطاعم</b>'+
+   '<p>رمز Firebase: <b dir="ltr">'+esc(code)+'</b></p>'+
+   '<p>التفاصيل: <span dir="ltr">'+esc(detail)+'</span></p>'+
+   '<p>UID الحالي: <span dir="ltr">'+esc(user&&user.uid||'غير متوفر')+'</span></p>'+
+   '<p>مشروع Firebase: <span dir="ltr">'+esc(firebase.app().options.projectId||'غير معروف')+'</span></p>'+
+   '<p>تأكد أن UID الظاهر هو UID المدير الموجود في قواعد Firestore.</p></div>'+
+   '<button type="button" class="sec" id="retryRestaurants">إعادة المحاولة</button>';
+  var retry=list.querySelector('#retryRestaurants');
+  if(retry)retry.onclick=adminPanel;
+ });
 }
 function customer(rid,tk){
  app.innerHTML='';var v=el('<div style="max-width:520px;margin:20px auto"><div class="card big" id="bx"><p class="mut">جارٍ تحميل الطلب...</p></div><div class="card customer-tools"><button id="enable">تفعيل صوت الرنة</button><button id="stop" class="dng hide">إيقاف الرنة</button><p class="hint" id="hint">اضغط لتفعيل الصوت على هذا الجهاز.</p></div></div>');app.appendChild(v);
