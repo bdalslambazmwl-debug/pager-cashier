@@ -251,12 +251,29 @@ window.addEventListener('hashchange',route);window.addEventListener('pagehide',s
 loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js')).then(function(){
  firebase.initializeApp({apiKey:"AIzaSyBWHcc8f_8eOwATu_zsqUF2ybgd38Zwz4w",authDomain:"pager-cashier.firebaseapp.com",projectId:"pager-cashier",storageBucket:"pager-cashier.firebasestorage.app",messagingSenderId:"195783471345",appId:"1:195783471345:web:ee1086069050f16b7d3950"});
  auth=firebase.auth();db=firebase.firestore();
- auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(function(){
+ var persistenceTimer=setTimeout(function(){
+  app.innerHTML='<div class="card"><h2>تأخر تهيئة جلسة الدخول</h2><p class="err">المتصفح لم يُكمل تهيئة جلسة Firebase خلال 10 ثوانٍ.</p><button id="retryAuth">إعادة المحاولة</button></div>';
+  var rb=app.querySelector('#retryAuth');if(rb)rb.onclick=function(){location.reload()};
+ },10000);
+ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){
+  return auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+ }).then(function(){
+  clearTimeout(persistenceTimer);
+  var authTimer=setTimeout(function(){
+   if(app.textContent.indexOf('جارٍ تحميل النظام')!==-1){
+    app.innerHTML='<div class="card"><h2>تأخر استعادة جلسة الدخول</h2><p class="err">Firebase لم يُرسل حالة تسجيل الدخول خلال 10 ثوانٍ.</p><button id="retryAuth">إعادة المحاولة</button></div>';
+    var rb=app.querySelector('#retryAuth');if(rb)rb.onclick=function(){location.reload()};
+   }
+  },10000);
   auth.onAuthStateChanged(function(u){
-   user=u;
+   clearTimeout(authTimer);user=u;
    if(u){route()}else{isAdmin=false;if(!location.hash.match(/^#c-/))login()}
   });
- }).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر حفظ جلسة الدخول</h2><p class="err">'+esc(msg(e))+'</p><p class="mut">تحقق من إعدادات المتصفح ثم أعد تحميل الصفحة.</p></div>'});
+ }).catch(function(e){
+  clearTimeout(persistenceTimer);
+  app.innerHTML='<div class="card"><h2>تعذر تهيئة جلسة الدخول</h2><p class="err">'+esc(msg(e))+'</p><button id="retryAuth">إعادة المحاولة</button></div>';
+  var rb=app.querySelector('#retryAuth');if(rb)rb.onclick=function(){location.reload()};
+ });
 }).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر تحميل النظام</h2><p class="err">'+esc(e&&e.message||msg(e))+'</p><p class="mut">تحقق من اتصال الإنترنت، ثم أعد تحميل الصفحة.</p><button id="reloadSystem">إعادة المحاولة</button></div>';var b=app.querySelector('#reloadSystem');if(b)b.onclick=function(){location.reload()}});
 })();
 </script>
