@@ -36,7 +36,7 @@ small{color:var(--mut)}
 'use strict';
 var app=document.getElementById('app'),auth,db,user=null,rname='',isAdmin=false,unsub=null,mode='in',lastQR=null;
 var audioCtx=null,ringTimer=null;
-function loadScript(src){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){no(Error('تعذر تحميل مكتبة النظام'))};document.head.appendChild(s)})}
+function loadScript(src){return new Promise(function(ok,no){var s=document.createElement('script'),done=false,t=setTimeout(function(){finish(Error('انتهت مهلة تحميل مكتبة Firebase: '+src))},15000);function finish(e){if(done)return;done=true;clearTimeout(t);s.onload=s.onerror=null;if(e)no(e);else ok()}s.src=src;s.onload=function(){finish()};s.onerror=function(){finish(Error('تعذر الاتصال بمكتبة Firebase: '+src))};document.head.appendChild(s)})}
 function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function msg(e){var c=e&&e.code||'';if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found')return'البريد أو كلمة السر غير صحيحة';if(c==='auth/email-already-in-use')return'هذا البريد مسجل مسبقًا';if(c==='auth/weak-password')return'كلمة السر يجب أن تكون 6 خانات على الأقل';if(c==='auth/invalid-email')return'صيغة البريد غير صحيحة';if(c==='auth/network-request-failed'||c==='unavailable')return'تعذر الاتصال بالإنترنت؛ تحقق من الاتصال ثم أعد المحاولة';if(c==='permission-denied')return'الصلاحية غير كافية حسب قواعد Firebase';return'حدث خطأ: '+(e&&e.message||c||'غير معروف')}
@@ -257,7 +257,7 @@ loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js').
    if(u){route()}else{isAdmin=false;if(!location.hash.match(/^#c-/))login()}
   });
  }).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر حفظ جلسة الدخول</h2><p class="err">'+esc(msg(e))+'</p><p class="mut">تحقق من إعدادات المتصفح ثم أعد تحميل الصفحة.</p></div>'});
-}).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر تحميل النظام</h2><p class="err">'+esc(msg(e))+'</p></div>'});
+}).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر تحميل النظام</h2><p class="err">'+esc(e&&e.message||msg(e))+'</p><p class="mut">تحقق من اتصال الإنترنت، ثم أعد تحميل الصفحة.</p><button id="reloadSystem">إعادة المحاولة</button></div>';var b=app.querySelector('#reloadSystem');if(b)b.onclick=function(){location.reload()}});
 })();
 </script>
 </body>
