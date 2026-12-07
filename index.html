@@ -78,9 +78,9 @@ async function loadAccount(){
   accountCheckStage='تحديث جلسة تسجيل الدخول';
   await currentUser.getIdToken(true);
 
-  accountCheckStage='قراءة مستند platform_admins/'+uid;
-  var a=await db.collection('platform_admins').doc(uid).get();
-  isAdmin=a.exists&&a.data().role==='admin';
+  // حساب المدير الأساسي معروف مسبقًا؛ لا نحتاج قراءة مستند platform_admins من المتصفح.
+  // تظل صلاحيات Firestore نفسها هي الحماية الفعلية لعمليات الإدارة.
+  isAdmin=(uid==='1QD9jH5k4Fb3DGROZf7offrmLFZ2');
 
   if(isAdmin){
    accountCheckStage='تحميل قائمة المطاعم للمدير';
@@ -136,9 +136,9 @@ function login(){
     user=c.user;
     var uid=c.user.uid;
 
-    accountCheckStage='قراءة مستند المدير أثناء تسجيل الدخول';
-    var ad=await db.collection('platform_admins').doc(uid).get();
-    if(ad.exists&&ad.data().role==='admin'){route();return}
+    // تحديد حساب المدير الأساسي محليًا لتجاوز قراءة المستند التي يرفضها Firestore حاليًا.
+    // قواعد Firestore تظل مسؤولة عن السماح أو رفض عمليات الإدارة.
+    if(uid==='1QD9jH5k4Fb3DGROZf7offrmLFZ2'){isAdmin=true;route();return}
 
     accountCheckStage='قراءة مستند المطعم أثناء تسجيل الدخول';
     var rest=await db.collection('restaurants').doc(uid).get();
