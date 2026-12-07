@@ -65,22 +65,49 @@ function showFatalAccountError(e){
  app.querySelector('#copyDiag').onclick=async function(){var t='المرحلة: '+accountCheckStage+'\nرمز Firebase: '+code+'\nالتفاصيل: '+detail+'\nالبريد: '+(user&&user.email||'')+'\nUID: '+(user&&user.uid||'');try{await navigator.clipboard.writeText(t);this.textContent='تم النسخ ✓'}catch(x){var i=app.querySelector('#diagUid');i.select();document.execCommand('copy');this.textContent='انسخ UID يدويًا'}};
 }
 async function loadAccount(){
- if(!user)return;
+ // نحتفظ بنسخة ثابتة من المستخدم؛ لا نقرأ user.uid بعد انتظار تحديث الرمز.
+ var currentUser=(auth&&auth.currentUser)||user;
+ if(!currentUser){
+  user=null;
+  login();
+  return;
+ }
+ user=currentUser;
+ var uid=currentUser.uid;
  try{
   accountCheckStage='تحديث جلسة تسجيل الدخول';
-  await user.getIdToken(true);
-  accountCheckStage='قراءة مستند platform_admins/'+user.uid;
-  var a=await db.collection('platform_admins').doc(user.uid).get();
+  await currentUser.getIdToken(true);
+
+  accountCheckStage='قراءة مستند platform_admins/'+uid;
+  var a=await db.collection('platform_admins').doc(uid).get();
   isAdmin=a.exists&&a.data().role==='admin';
-  if(isAdmin){accountCheckStage='تحميل قائمة المطاعم للمدير';adminPanel();return}
-  accountCheckStage='قراءة مستند restaurants/'+user.uid;
-  var d=await db.collection('restaurants').doc(user.uid).get();
-  if(!d.exists){app.innerHTML='<div class="card"><h2>الحساب غير مكتمل</h2><p class="err">لم يتم العثور على ملف المطعم. إذا سجلت للتو، استخدم رمز الدعوة بعد توثيق بريدك.</p><button class="ghost" id="out">خروج</button></div>';app.querySelector('#out').onclick=()=>auth.signOut();return}
-  var x=d.data();rname=x.name||user.email;
-  db.collection('restaurants').doc(user.uid).update({lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){});
-  if(!activeData(x)){app.innerHTML='<div class="card"><h1>'+esc(rname)+'</h1><h2>الاشتراك غير نشط</h2><p>لا يمكن استخدام لوحة الكاشير حاليًا. يرجى التواصل مع إدارة Pager لتفعيل الاشتراك أو تجديده.</p><p class="mut">تاريخ الانتهاء: '+dateText(x.subscriptionUntil)+'</p><button class="ghost" id="out">خروج</button></div>';app.querySelector('#out').onclick=()=>auth.signOut();return}
-  accountCheckStage='فتح لوحة الكاشير';cashier();
- }catch(e){showFatalAccountError(e)}
+
+  if(isAdmin){
+   accountCheckStage='تحميل قائمة المطاعم للمدير';
+   adminPanel();
+   return;
+  }
+
+  accountCheckStage='قراءة مستند restaurants/'+uid;
+  var d=await db.collection('restaurants').doc(uid).get();
+  if(!d.exists){
+   app.innerHTML='<div class="card"><h2>الحساب غير مكتمل</h2><p class="err">لم يتم العثور على ملف المطعم. إذا سجلت للتو، استخدم رمز الدعوة بعد توثيق بريدك.</p><button class="ghost" id="out">خروج</button></div>';
+   app.querySelector('#out').onclick=()=>auth.signOut();
+   return;
+  }
+  var x=d.data();
+  rname=x.name||currentUser.email;
+  db.collection('restaurants').doc(uid).update({lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){});
+  if(!activeData(x)){
+   app.innerHTML='<div class="card"><h1>'+esc(rname)+'</h1><h2>الاشتراك غير نشط</h2><p>لا يمكن استخدام لوحة الكاشير حاليًا. يرجى التواصل مع إدارة Pager لتفعيل الاشتراك أو تجديده.</p><p class="mut">تاريخ الانتهاء: '+dateText(x.subscriptionUntil)+'</p><button class="ghost" id="out">خروج</button></div>';
+   app.querySelector('#out').onclick=()=>auth.signOut();
+   return;
+  }
+  accountCheckStage='فتح لوحة الكاشير';
+  cashier();
+ }catch(e){
+  showFatalAccountError(e);
+ }
 }
 function login(){
  app.innerHTML='';
@@ -101,21 +128,36 @@ function login(){
     app.innerHTML='<div class="card"><h2>تحقق من بريدك الإلكتروني</h2><p>أرسلنا رسالة توثيق إلى <b dir="ltr">'+esc(email)+'</b>.</p><p>افتح الرسالة واضغط رابط التوثيق، ثم ارجع وسجّل الدخول بنفس البريد وكلمة السر ورمز الدعوة لإكمال التسجيل.</p><button id="back">العودة للدخول</button></div>';
     app.querySelector('#back').onclick=function(){auth.signOut().then(login)};return;
    }else{
+    accountCheckStage='تسجيل الدخول إلى Firebase';
     var c=await auth.signInWithEmailAndPassword(email,pw);
     if(!c.user.emailVerified){er.textContent='يجب توثيق بريدك من الرسالة المرسلة أولًا.';await auth.signOut();go.disabled=false;return}
     await c.user.reload();
-    user=auth.currentUser;
-    var ad=await db.collection('platform_admins').doc(user.uid).get();
+    // نعتمد على كائن بيانات تسجيل الدخول نفسه بدل auth.currentUser الذي قد يكون null مؤقتًا.
+    user=c.user;
+    var uid=c.user.uid;
+
+    accountCheckStage='قراءة مستند المدير أثناء تسجيل الدخول';
+    var ad=await db.collection('platform_admins').doc(uid).get();
     if(ad.exists&&ad.data().role==='admin'){route();return}
-    var rest=await db.collection('restaurants').doc(user.uid).get();
+
+    accountCheckStage='قراءة مستند المطعم أثناء تسجيل الدخول';
+    var rest=await db.collection('restaurants').doc(uid).get();
     if(!rest.exists){
       var invitation=v.querySelector('#code').value.trim();
-      if(!invitation){er.textContent='أدخل رمز الدعوة لإكمال تسجيل المطعم.';await auth.signOut();go.disabled=false;return}
-      er.textContent='';await claimInvitation(invitation,v.querySelector('#rn').value.trim());
+      if(!invitation){er.textContent='أدخل رمز الدعوة لإكمال تسجيل المطعم.';await auth.signOut();user=null;go.disabled=false;return}
+      er.textContent='';
+      await claimInvitation(invitation,v.querySelector('#rn').value.trim());
     }
     route();
    }
-  }catch(e){er.textContent=msg(e);go.disabled=false}
+  }catch(e){
+   if(user&&(e&&e.code==='permission-denied')){
+    showFatalAccountError(e);
+   }else{
+    er.textContent=msg(e);
+    go.disabled=false;
+   }
+  }
  };
 }
 async function claimInvitation(code,name){
@@ -184,7 +226,10 @@ loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js').
  firebase.initializeApp({apiKey:"AIzaSyBWHcc8f_8eOwATu_zsqUF2ybgd38Zwz4w",authDomain:"pager-cashier.firebaseapp.com",projectId:"pager-cashier",storageBucket:"pager-cashier.firebasestorage.app",messagingSenderId:"195783471345",appId:"1:195783471345:web:ee1086069050f16b7d3950"});
  auth=firebase.auth();db=firebase.firestore();
  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(function(){
-  auth.onAuthStateChanged(function(u){user=u;if(u){route()}else{isAdmin=false;login()}});
+  auth.onAuthStateChanged(function(u){
+   user=u;
+   if(u){route()}else{isAdmin=false;if(!location.hash.match(/^#c-/))login()}
+  });
  }).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر حفظ جلسة الدخول</h2><p class="err">'+esc(msg(e))+'</p><p class="mut">تحقق من إعدادات المتصفح ثم أعد تحميل الصفحة.</p></div>'});
 }).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر تحميل النظام</h2><p class="err">'+esc(msg(e))+'</p></div>'});
 })();
