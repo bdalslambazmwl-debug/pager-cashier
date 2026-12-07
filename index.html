@@ -207,7 +207,7 @@ function adminPanel(sessionUser){
    card.querySelector('.rn').textContent=x.name||'مطعم بدون اسم';card.querySelector('.email').textContent=d.id;card.querySelector('.status').textContent=on?'نشط':'متوقف أو منتهي';card.querySelector('.expiry').textContent='ينتهي: '+dateText(x.subscriptionUntil);
    card.querySelector('.acts').onclick=async function(e){var a=e.target.getAttribute('data-a');if(!a)return;var until;if(a==='off'){if(!confirm('إيقاف هذا المطعم؟'))return;try{await d.ref.update({active:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});adminPanel(adminSessionUser)}catch(z){alert(msg(z))};return}
     var current=x.subscriptionUntil&&x.subscriptionUntil.toDate?x.subscriptionUntil.toDate():new Date();var start=current>Date.now()?current:new Date();until=new Date(start.getTime()+(Number(a)||30)*86400000);
-    try{await d.ref.update({active:true,subscriptionUntil:firebase.firestore.Timestamp.fromDate(until),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});adminPanel()}catch(z){alert(msg(z))}
+    try{await d.ref.update({active:true,subscriptionUntil:firebase.firestore.Timestamp.fromDate(until),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});adminPanel(adminSessionUser)}catch(z){alert(msg(z))}
    };list.appendChild(card)
   })
  }).catch(e=>{
