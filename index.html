@@ -201,7 +201,14 @@ function adminPanel(sessionUser){
  v.querySelector('#makeInvite').onclick=async function(){var email=v.querySelector('#inviteEmail').value.trim().toLowerCase(),err=v.querySelector('#ie'),out=v.querySelector('#inviteResult');err.textContent='';out.innerHTML='';if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='أدخل بريدًا إلكترونيًا صحيحًا';return}
   var code=randomCode();try{await db.collection('invitations').doc(code).set({email:email,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+7*86400000)),createdBy:adminSessionUid});out.innerHTML='<p class="good">تم إنشاء الدعوة. انسخ الرمز وأرسله لصاحب البريد المحدد:</p><input id="newCode" dir="ltr" readonly value="'+code+'"><button id="copyCode" class="sec">نسخ الرمز</button>';out.querySelector('#copyCode').onclick=async function(){try{await navigator.clipboard.writeText(code);this.textContent='تم النسخ ✓'}catch(e){out.querySelector('#newCode').select();document.execCommand('copy');this.textContent='تم النسخ ✓'}};v.querySelector('#inviteEmail').value=''}catch(e){err.textContent=msg(e)}};
  var list=v.querySelector('#restaurants');
- db.collection('restaurants').get().then(function(sn){var docs=sn.docs;v.querySelector('#stats').innerHTML='<div class="stat"><b>'+docs.length+'</b><span>إجمالي المطاعم</span></div><div class="stat"><b>'+docs.filter(d=>activeData(d.data())).length+'</b><span>اشتراكات نشطة</span></div><div class="stat"><b>'+docs.filter(d=>!activeData(d.data())).length+'</b><span>متوقفة/منتهية</span></div>';
+ var permissionCheckSummary='لم يكتمل فحص الصلاحيات';
+ Promise.all([
+  db.collection('platform_admins').doc(adminSessionUid).get().then(function(){return 'platform_admins: OK'}).catch(function(e){return 'platform_admins: '+(e.code||e.message)}),
+  db.collection('restaurants').doc(adminSessionUid).get().then(function(){return 'restaurant document: OK'}).catch(function(e){return 'restaurant document: '+(e.code||e.message)})
+ ]).then(function(checks){
+  permissionCheckSummary=checks.join(' | ');
+  return db.collection('restaurants').get();
+ }).then(function(sn){var docs=sn.docs;v.querySelector('#stats').innerHTML='<div class="stat"><b>'+docs.length+'</b><span>إجمالي المطاعم</span></div><div class="stat"><b>'+docs.filter(d=>activeData(d.data())).length+'</b><span>اشتراكات نشطة</span></div><div class="stat"><b>'+docs.filter(d=>!activeData(d.data())).length+'</b><span>متوقفة/منتهية</span></div>';
   list.innerHTML='';if(!docs.length){list.innerHTML='<p class="mut">لا توجد مطاعم مسجلة.</p>';return}
   docs.forEach(function(d){var x=d.data(),on=activeData(x),card=el('<div class="rest"><div style="flex:1;min-width:180px"><b class="rn"></b><div class="mut email"></div><div class="mut status"></div><small class="expiry"></small></div><div class="acts"><button class="ok" data-a="30">تفعيل 30 يومًا</button><button class="sec" data-a="90">تمديد 90 يومًا</button><button class="dng" data-a="off">إيقاف</button></div></div>');
    card.querySelector('.rn').textContent=x.name||'مطعم بدون اسم';card.querySelector('.email').textContent=d.id;card.querySelector('.status').textContent=on?'نشط':'متوقف أو منتهي';card.querySelector('.expiry').textContent='ينتهي: '+dateText(x.subscriptionUntil);
@@ -222,7 +229,7 @@ function adminPanel(sessionUser){
    '<p>UID من جلسة Firebase: <span dir="ltr">'+esc(currentUid)+'</span></p>'+
    '<p>البريد من جلسة Firebase: <span dir="ltr">'+esc(currentEmail)+'</span></p>'+
    '<p>UID من متغير التطبيق: <span dir="ltr">'+esc(user&&user.uid||'غير متوفر')+'</span></p>'+
-   '<p>مشروع Firebase: <span dir="ltr">'+esc(firebase.app().options.projectId||'غير معروف')+'</span></p></div>'+
+   '<p>مشروع Firebase: <span dir="ltr">'+esc(firebase.app().options.projectId||'غير معروف')+'</span></p>'+\n   '<p>فحص الصلاحيات: <span dir="ltr">'+esc(permissionCheckSummary)+'</span></p></div>'+
    '<button type="button" class="sec" id="retryRestaurants">إعادة المحاولة</button>';
   var retry=list.querySelector('#retryRestaurants');
   if(retry)retry.onclick=function(){adminPanel(adminSessionUser)};
