@@ -210,13 +210,17 @@ function adminPanel(){
  }).catch(e=>{
   var code=e&&e.code?e.code:'بدون رمز';
   var detail=e&&e.message?e.message:'لا توجد تفاصيل';
+  var diagnosticUser=(auth&&auth.currentUser)||user;
+  var currentUid=diagnosticUser&&diagnosticUser.uid?diagnosticUser.uid:'غير متوفر';
+  var currentEmail=diagnosticUser&&diagnosticUser.email?diagnosticUser.email:'غير متوفر';
   list.innerHTML=
    '<div class="err"><b>تعذر تحميل قائمة المطاعم</b>'+
    '<p>رمز Firebase: <b dir="ltr">'+esc(code)+'</b></p>'+
    '<p>التفاصيل: <span dir="ltr">'+esc(detail)+'</span></p>'+
-   '<p>UID الحالي: <span dir="ltr">'+esc(user&&user.uid||'غير متوفر')+'</span></p>'+
-   '<p>مشروع Firebase: <span dir="ltr">'+esc(firebase.app().options.projectId||'غير معروف')+'</span></p>'+
-   '<p>تأكد أن UID الظاهر هو UID المدير الموجود في قواعد Firestore.</p></div>'+
+   '<p>UID من جلسة Firebase: <span dir="ltr">'+esc(currentUid)+'</span></p>'+
+   '<p>البريد من جلسة Firebase: <span dir="ltr">'+esc(currentEmail)+'</span></p>'+
+   '<p>UID من متغير التطبيق: <span dir="ltr">'+esc(user&&user.uid||'غير متوفر')+'</span></p>'+
+   '<p>مشروع Firebase: <span dir="ltr">'+esc(firebase.app().options.projectId||'غير معروف')+'</span></p></div>'+
    '<button type="button" class="sec" id="retryRestaurants">إعادة المحاولة</button>';
   var retry=list.querySelector('#retryRestaurants');
   if(retry)retry.onclick=adminPanel;
