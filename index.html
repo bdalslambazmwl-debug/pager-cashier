@@ -39,7 +39,7 @@ var audioCtx=null,ringTimer=null;
 function loadScript(src){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){no(Error('تعذر تحميل مكتبة النظام'))};document.head.appendChild(s)})}
 function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function msg(e){var c=e&&e.code||'';if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found')return'البريد أو كلمة السر غير صحيحة';if(c==='auth/email-already-in-use')return'هذا البريد مسجل مسبقًا';if(c==='auth/weak-password')return'كلمة السر يجب أن تكون 6 خانات على الأقل';if(c==='auth/invalid-email')return'صيغة البريد غير صحيحة';if(c==='auth/network-request-failed')return'تعذر الاتصال بالإنترنت';if(c==='permission-denied')return'الصلاحية غير كافية حسب قواعد Firebase';return'حدث خطأ: '+(e&&e.message||c||'غير معروف')}
+function msg(e){var c=e&&e.code||'';if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found')return'البريد أو كلمة السر غير صحيحة';if(c==='auth/email-already-in-use')return'هذا البريد مسجل مسبقًا';if(c==='auth/weak-password')return'كلمة السر يجب أن تكون 6 خانات على الأقل';if(c==='auth/invalid-email')return'صيغة البريد غير صحيحة';if(c==='auth/network-request-failed'||c==='unavailable')return'تعذر الاتصال بالإنترنت؛ تحقق من الاتصال ثم أعد المحاولة';if(c==='permission-denied')return'الصلاحية غير كافية حسب قواعد Firebase';return'حدث خطأ: '+(e&&e.message||c||'غير معروف')}
 function stopRing(){clearInterval(ringTimer);ringTimer=null;if(audioCtx&&audioCtx.state!=='closed'){try{audioCtx.suspend()}catch(e){}}}
 function cleanup(){if(unsub){unsub();unsub=null}stopRing()}
 function base(){return location.href.split('#')[0]}
@@ -55,7 +55,13 @@ function route(){
  if(!user){login();return}
  loadAccount();
 }
+function showFatalAccountError(e){
+ app.innerHTML='<div class="card"><h2>تعذر التحقق من الحساب</h2><p class="err">'+esc(msg(e))+'</p><p class="mut">لم نفتح لوحة الكاشير احتياطياً حتى لا نتجاوز التحقق من صلاحيات الحساب. تحقق من الإنترنت وقواعد Firestore ثم أعد المحاولة.</p><div class="row"><button id="retry">إعادة المحاولة</button><button class="ghost" id="out">خروج</button></div></div>';
+ app.querySelector('#retry').onclick=loadAccount;
+ app.querySelector('#out').onclick=()=>auth.signOut();
+}
 function loadAccount(){
+ if(!user)return;
  db.collection('platform_admins').doc(user.uid).get().then(function(a){
   isAdmin=a.exists&&a.data().role==='admin';
   if(isAdmin){adminPanel();return}
@@ -65,8 +71,8 @@ function loadAccount(){
    db.collection('restaurants').doc(user.uid).update({lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){});
    if(!activeData(x)){app.innerHTML='<div class="card"><h1>'+esc(rname)+'</h1><h2>الاشتراك غير نشط</h2><p>لا يمكن استخدام لوحة الكاشير حاليًا. يرجى التواصل مع إدارة Pager لتفعيل الاشتراك أو تجديده.</p><p class="mut">تاريخ الانتهاء: '+dateText(x.subscriptionUntil)+'</p><button class="ghost" id="out">خروج</button></div>';app.querySelector('#out').onclick=()=>auth.signOut();return}
    cashier();
-  }).catch(function(e){app.innerHTML='<div class="card"><p class="err">'+esc(msg(e))+'</p></div>'})
- }).catch(function(){isAdmin=false;cashier()})
+  }).catch(showFatalAccountError)
+ }).catch(showFatalAccountError);
 }
 function login(){
  app.innerHTML='';
@@ -116,7 +122,7 @@ async function claimInvitation(code,name){
   if(x.status!=='pending')throw Error('تم استخدام هذه الدعوة أو إلغاؤها');
   if(x.expiresAt&&x.expiresAt.toMillis()<=Date.now())throw Error('انتهت صلاحية الدعوة');
   tx.update(ref,{status:'used',usedBy:user.uid,usedAt:firebase.firestore.FieldValue.serverTimestamp()});
-  tx.set(restRef,{name:name,active:true,subscriptionUntil:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+30*86400000)),createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()});
+  tx.set(restRef,{name:name,invitationCode:code,active:true,subscriptionUntil:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+30*86400000)),createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()});
  });
 }
 function cashier(){
@@ -132,7 +138,7 @@ function cashier(){
    ls.appendChild(d)
   })
  }
- unsub=col.orderBy('t','desc').onSnapshot(function(sn){orders=sn.docs.map(d=>{var x=d.data();x.id=d.id;return x});draw()},function(e){ls.innerHTML='<p class="err">'+esc(msg(e))+'</p>'});
+ unsub=col.orderBy('t','desc').onSnapshot(function(sn){orders=sn.docs.map(d=>{var x=d.data();x.id=d.id;return x});draw()},function(e){ls.innerHTML='<p class="err">'+esc(msg(e))+'</p><button id="reloadOrders" class="sec">إعادة تحميل الطلبات</button>';var b=ls.querySelector('#reloadOrders');if(b)b.onclick=function(){if(unsub){unsub();unsub=null}cashier()}});
  function make(){var inv=cleanInvoice(ascii(v.querySelector('#iv').value.trim()));er.textContent='';if(!inv){er.textContent='أدخل رقم الفاتورة بأحرف إنجليزية أو أرقام';return}var ex=orders.find(z=>z.inv===inv&&z.status!=='received');if(ex){er.textContent='رقم الفاتورة موجود مسبقًا';showQR(ex.id,ex.inv);return}var tk=randomCode();col.doc(tk).set({inv:inv,status:'prep',t:Date.now(),rn:rname}).then(()=>{v.querySelector('#iv').value='';showQR(tk,inv)}).catch(e=>er.textContent=msg(e))}
  v.querySelector('#mk').onclick=make;v.querySelector('#iv').onkeydown=e=>{if(e.key==='Enter')make()};if(lastQR)showQR(lastQR[0],lastQR[1]);
 }
@@ -163,13 +169,15 @@ function customer(rid,tk){
  unsub=col.onSnapshot(function(d){if(!d.exists){bx.innerHTML='<div class="msg">الطلب غير متاح</div>';return}var o=d.data();if(o.status==='received'){ready=false;stopRing();stop.classList.add('hide');bx.className='card big received';bx.innerHTML='<div class="msg">تم استلام طلبك بنجاح</div><p class="mut">شكرًا لزيارتكم</p><a class="review-btn" href="https://goo.gl/maps/eSzTgnPMHvyhgfdF7" target="_blank" rel="noopener">قيّم تجربتك على Google</a>';return}
   var r=o.status==='ready';if(lastReady===null)lastReady=r;else if(r!==lastReady){lastReady=r;stopped=false}ready=r;if(!r){stopRing();stop.classList.add('hide')}bx.className='card big '+(r?'ready':'prep');bx.innerHTML='<p class="mut">'+esc(o.rn||'')+'</p><p class="mut">رقم الفاتورة</p><div class="inv">'+esc(o.inv)+'</div><div class="msg">'+(r?'طلبك جاهز للاستلام':'طلبك قيد التجهيز')+'</div><span class="badge '+(r?'b-ready':'b-prep')+'">'+(r?'جاهز':'قيد التجهيز')+'</span>';
   if(r){if(navigator.vibrate)try{navigator.vibrate([300,150,300])}catch(e){}if(sound&&!stopped)ring();else if(!sound)hint.textContent='طلبك جاهز. اضغط تفعيل صوت الرنة لسماع التنبيه.'}
- },function(){bx.innerHTML='<div class="msg">تعذر تحميل الطلب</div><p class="mut">تحقق من الاتصال بالإنترنت.</p>'});
+ },function(e){bx.innerHTML='<div class="msg">تعذر تحميل الطلب</div><p class="mut">'+esc(msg(e))+'</p>'});
 }
 window.addEventListener('hashchange',route);window.addEventListener('pagehide',stopRing);
 loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js')).then(function(){
  firebase.initializeApp({apiKey:"AIzaSyBWHcc8f_8eOwATu_zsqUF2ybgd38Zwz4w",authDomain:"pager-cashier.firebaseapp.com",projectId:"pager-cashier",storageBucket:"pager-cashier.firebasestorage.app",messagingSenderId:"195783471345",appId:"1:195783471345:web:ee1086069050f16b7d3950"});
  auth=firebase.auth();db=firebase.firestore();
- auth.onAuthStateChanged(function(u){user=u;if(u){route()}else{isAdmin=false;login()}});
+ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(function(){
+  auth.onAuthStateChanged(function(u){user=u;if(u){route()}else{isAdmin=false;login()}});
+ }).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر حفظ جلسة الدخول</h2><p class="err">'+esc(msg(e))+'</p><p class="mut">تحقق من إعدادات المتصفح ثم أعد تحميل الصفحة.</p></div>'});
 }).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر تحميل النظام</h2><p class="err">'+esc(msg(e))+'</p></div>'});
 })();
 </script>
