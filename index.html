@@ -55,24 +55,32 @@ function route(){
  if(!user){login();return}
  loadAccount();
 }
+var accountCheckStage='بدء التحقق';
 function showFatalAccountError(e){
- app.innerHTML='<div class="card"><h2>تعذر التحقق من الحساب</h2><p class="err">'+esc(msg(e))+'</p><p class="mut">لم نفتح لوحة الكاشير احتياطياً حتى لا نتجاوز التحقق من صلاحيات الحساب. تحقق من الإنترنت وقواعد Firestore ثم أعد المحاولة.</p><div class="row"><button id="retry">إعادة المحاولة</button><button class="ghost" id="out">خروج</button></div></div>';
+ var code=e&&e.code?e.code:'بدون رمز';
+ var detail=e&&e.message?e.message:String(e||'خطأ غير معروف');
+ app.innerHTML='<div class="card"><h2>تعذر التحقق من الحساب</h2><p class="err">المرحلة: '+esc(accountCheckStage)+'</p><p class="err">رمز Firebase: '+esc(code)+'</p><p class="mut">التفاصيل: '+esc(detail)+'</p><hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><p class="mut">البريد الحالي: <b dir="ltr">'+esc(user&&user.email||'غير متوفر')+'</b></p><p class="mut">UID الحالي:</p><input id="diagUid" dir="ltr" readonly value="'+esc(user&&user.uid||'غير متوفر')+'"><div class="row"><button id="copyDiag" class="sec">نسخ بيانات الخطأ</button><button id="retry">إعادة المحاولة</button><button class="ghost" id="out">خروج</button></div><p class="mut">أرسل لي صورة هذه الشاشة أو اضغط نسخ بيانات الخطأ والصق النص هنا. لا ترسل كلمة السر.</p></div>';
  app.querySelector('#retry').onclick=loadAccount;
  app.querySelector('#out').onclick=()=>auth.signOut();
+ app.querySelector('#copyDiag').onclick=async function(){var t='المرحلة: '+accountCheckStage+'\nرمز Firebase: '+code+'\nالتفاصيل: '+detail+'\nالبريد: '+(user&&user.email||'')+'\nUID: '+(user&&user.uid||'');try{await navigator.clipboard.writeText(t);this.textContent='تم النسخ ✓'}catch(x){var i=app.querySelector('#diagUid');i.select();document.execCommand('copy');this.textContent='انسخ UID يدويًا'}};
 }
-function loadAccount(){
+async function loadAccount(){
  if(!user)return;
- db.collection('platform_admins').doc(user.uid).get().then(function(a){
+ try{
+  accountCheckStage='تحديث جلسة تسجيل الدخول';
+  await user.getIdToken(true);
+  accountCheckStage='قراءة مستند platform_admins/'+user.uid;
+  var a=await db.collection('platform_admins').doc(user.uid).get();
   isAdmin=a.exists&&a.data().role==='admin';
-  if(isAdmin){adminPanel();return}
-  db.collection('restaurants').doc(user.uid).get().then(function(d){
-   if(!d.exists){app.innerHTML='<div class="card"><h2>الحساب غير مكتمل</h2><p class="err">لم يتم العثور على ملف المطعم. إذا سجلت للتو، استخدم رمز الدعوة بعد توثيق بريدك.</p><button class="ghost" id="out">خروج</button></div>';app.querySelector('#out').onclick=()=>auth.signOut();return}
-   var x=d.data();rname=x.name||user.email;
-   db.collection('restaurants').doc(user.uid).update({lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){});
-   if(!activeData(x)){app.innerHTML='<div class="card"><h1>'+esc(rname)+'</h1><h2>الاشتراك غير نشط</h2><p>لا يمكن استخدام لوحة الكاشير حاليًا. يرجى التواصل مع إدارة Pager لتفعيل الاشتراك أو تجديده.</p><p class="mut">تاريخ الانتهاء: '+dateText(x.subscriptionUntil)+'</p><button class="ghost" id="out">خروج</button></div>';app.querySelector('#out').onclick=()=>auth.signOut();return}
-   cashier();
-  }).catch(showFatalAccountError)
- }).catch(showFatalAccountError);
+  if(isAdmin){accountCheckStage='تحميل قائمة المطاعم للمدير';adminPanel();return}
+  accountCheckStage='قراءة مستند restaurants/'+user.uid;
+  var d=await db.collection('restaurants').doc(user.uid).get();
+  if(!d.exists){app.innerHTML='<div class="card"><h2>الحساب غير مكتمل</h2><p class="err">لم يتم العثور على ملف المطعم. إذا سجلت للتو، استخدم رمز الدعوة بعد توثيق بريدك.</p><button class="ghost" id="out">خروج</button></div>';app.querySelector('#out').onclick=()=>auth.signOut();return}
+  var x=d.data();rname=x.name||user.email;
+  db.collection('restaurants').doc(user.uid).update({lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){});
+  if(!activeData(x)){app.innerHTML='<div class="card"><h1>'+esc(rname)+'</h1><h2>الاشتراك غير نشط</h2><p>لا يمكن استخدام لوحة الكاشير حاليًا. يرجى التواصل مع إدارة Pager لتفعيل الاشتراك أو تجديده.</p><p class="mut">تاريخ الانتهاء: '+dateText(x.subscriptionUntil)+'</p><button class="ghost" id="out">خروج</button></div>';app.querySelector('#out').onclick=()=>auth.signOut();return}
+  accountCheckStage='فتح لوحة الكاشير';cashier();
+ }catch(e){showFatalAccountError(e)}
 }
 function login(){
  app.innerHTML='';
