@@ -84,7 +84,7 @@ async function loadAccount(){
 
   if(isAdmin){
    accountCheckStage='تحميل قائمة المطاعم للمدير';
-   adminPanel();
+   adminPanel(currentUser);
    return;
   }
 
@@ -192,17 +192,20 @@ function cashier(){
  function make(){var inv=cleanInvoice(ascii(v.querySelector('#iv').value.trim()));er.textContent='';if(!inv){er.textContent='أدخل رقم الفاتورة بأحرف إنجليزية أو أرقام';return}var ex=orders.find(z=>z.inv===inv&&z.status!=='received');if(ex){er.textContent='رقم الفاتورة موجود مسبقًا';showQR(ex.id,ex.inv);return}var tk=randomCode();col.doc(tk).set({inv:inv,status:'prep',t:Date.now(),rn:rname}).then(()=>{v.querySelector('#iv').value='';showQR(tk,inv)}).catch(e=>er.textContent=msg(e))}
  v.querySelector('#mk').onclick=make;v.querySelector('#iv').onkeydown=e=>{if(e.key==='Enter')make()};if(lastQR)showQR(lastQR[0],lastQR[1]);
 }
-function adminPanel(){
+function adminPanel(sessionUser){
+ var adminSessionUser=sessionUser||(auth&&auth.currentUser)||user;
+ var adminSessionUid=adminSessionUser&&adminSessionUser.uid||'غير متوفر';
+ var adminSessionEmail=adminSessionUser&&adminSessionUser.email||'غير متوفر';
  app.innerHTML='';var v=el('<div><div class="top"><div><h1>Pager Cashier</h1><span class="mut">لوحة إدارة المنصة</span></div><button class="ghost" id="out">خروج</button></div><div class="card"><h2>دعوة مطعم جديد</h2><label>البريد الإلكتروني للمطعم</label><input id="inviteEmail" type="email" dir="ltr" placeholder="restaurant@example.com"><button id="makeInvite">إنشاء رمز الدعوة</button><p class="err" id="ie"></p><div id="inviteResult"></div><small>الدعوة صالحة 7 أيام، ومقيدة بالبريد، وتُستخدم مرة واحدة.</small></div><div class="card"><h2>المطاعم والاشتراكات</h2><div class="row" id="stats"></div><div id="restaurants"><p class="mut">جارٍ تحميل المطاعم...</p></div></div></div>');
  app.appendChild(v);v.querySelector('#out').onclick=()=>auth.signOut();
  v.querySelector('#makeInvite').onclick=async function(){var email=v.querySelector('#inviteEmail').value.trim().toLowerCase(),err=v.querySelector('#ie'),out=v.querySelector('#inviteResult');err.textContent='';out.innerHTML='';if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='أدخل بريدًا إلكترونيًا صحيحًا';return}
-  var code=randomCode();try{await db.collection('invitations').doc(code).set({email:email,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+7*86400000)),createdBy:user.uid});out.innerHTML='<p class="good">تم إنشاء الدعوة. انسخ الرمز وأرسله لصاحب البريد المحدد:</p><input id="newCode" dir="ltr" readonly value="'+code+'"><button id="copyCode" class="sec">نسخ الرمز</button>';out.querySelector('#copyCode').onclick=async function(){try{await navigator.clipboard.writeText(code);this.textContent='تم النسخ ✓'}catch(e){out.querySelector('#newCode').select();document.execCommand('copy');this.textContent='تم النسخ ✓'}};v.querySelector('#inviteEmail').value=''}catch(e){err.textContent=msg(e)}};
+  var code=randomCode();try{await db.collection('invitations').doc(code).set({email:email,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+7*86400000)),createdBy:adminSessionUid});out.innerHTML='<p class="good">تم إنشاء الدعوة. انسخ الرمز وأرسله لصاحب البريد المحدد:</p><input id="newCode" dir="ltr" readonly value="'+code+'"><button id="copyCode" class="sec">نسخ الرمز</button>';out.querySelector('#copyCode').onclick=async function(){try{await navigator.clipboard.writeText(code);this.textContent='تم النسخ ✓'}catch(e){out.querySelector('#newCode').select();document.execCommand('copy');this.textContent='تم النسخ ✓'}};v.querySelector('#inviteEmail').value=''}catch(e){err.textContent=msg(e)}};
  var list=v.querySelector('#restaurants');
  db.collection('restaurants').get().then(function(sn){var docs=sn.docs;v.querySelector('#stats').innerHTML='<div class="stat"><b>'+docs.length+'</b><span>إجمالي المطاعم</span></div><div class="stat"><b>'+docs.filter(d=>activeData(d.data())).length+'</b><span>اشتراكات نشطة</span></div><div class="stat"><b>'+docs.filter(d=>!activeData(d.data())).length+'</b><span>متوقفة/منتهية</span></div>';
   list.innerHTML='';if(!docs.length){list.innerHTML='<p class="mut">لا توجد مطاعم مسجلة.</p>';return}
   docs.forEach(function(d){var x=d.data(),on=activeData(x),card=el('<div class="rest"><div style="flex:1;min-width:180px"><b class="rn"></b><div class="mut email"></div><div class="mut status"></div><small class="expiry"></small></div><div class="acts"><button class="ok" data-a="30">تفعيل 30 يومًا</button><button class="sec" data-a="90">تمديد 90 يومًا</button><button class="dng" data-a="off">إيقاف</button></div></div>');
    card.querySelector('.rn').textContent=x.name||'مطعم بدون اسم';card.querySelector('.email').textContent=d.id;card.querySelector('.status').textContent=on?'نشط':'متوقف أو منتهي';card.querySelector('.expiry').textContent='ينتهي: '+dateText(x.subscriptionUntil);
-   card.querySelector('.acts').onclick=async function(e){var a=e.target.getAttribute('data-a');if(!a)return;var until;if(a==='off'){if(!confirm('إيقاف هذا المطعم؟'))return;try{await d.ref.update({active:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});adminPanel()}catch(z){alert(msg(z))};return}
+   card.querySelector('.acts').onclick=async function(e){var a=e.target.getAttribute('data-a');if(!a)return;var until;if(a==='off'){if(!confirm('إيقاف هذا المطعم؟'))return;try{await d.ref.update({active:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});adminPanel(adminSessionUser)}catch(z){alert(msg(z))};return}
     var current=x.subscriptionUntil&&x.subscriptionUntil.toDate?x.subscriptionUntil.toDate():new Date();var start=current>Date.now()?current:new Date();until=new Date(start.getTime()+(Number(a)||30)*86400000);
     try{await d.ref.update({active:true,subscriptionUntil:firebase.firestore.Timestamp.fromDate(until),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});adminPanel()}catch(z){alert(msg(z))}
    };list.appendChild(card)
@@ -210,9 +213,8 @@ function adminPanel(){
  }).catch(e=>{
   var code=e&&e.code?e.code:'بدون رمز';
   var detail=e&&e.message?e.message:'لا توجد تفاصيل';
-  var diagnosticUser=(auth&&auth.currentUser)||user;
-  var currentUid=diagnosticUser&&diagnosticUser.uid?diagnosticUser.uid:'غير متوفر';
-  var currentEmail=diagnosticUser&&diagnosticUser.email?diagnosticUser.email:'غير متوفر';
+  var currentUid=adminSessionUid;
+  var currentEmail=adminSessionEmail;
   list.innerHTML=
    '<div class="err"><b>تعذر تحميل قائمة المطاعم</b>'+
    '<p>رمز Firebase: <b dir="ltr">'+esc(code)+'</b></p>'+
@@ -223,7 +225,7 @@ function adminPanel(){
    '<p>مشروع Firebase: <span dir="ltr">'+esc(firebase.app().options.projectId||'غير معروف')+'</span></p></div>'+
    '<button type="button" class="sec" id="retryRestaurants">إعادة المحاولة</button>';
   var retry=list.querySelector('#retryRestaurants');
-  if(retry)retry.onclick=adminPanel;
+  if(retry)retry.onclick=function(){adminPanel(adminSessionUser)};
  });
 }
 function customer(rid,tk){
