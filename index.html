@@ -65,49 +65,29 @@ function showFatalAccountError(e){
  app.querySelector('#copyDiag').onclick=async function(){var t='المرحلة: '+accountCheckStage+'\nرمز Firebase: '+code+'\nالتفاصيل: '+detail+'\nالبريد: '+(user&&user.email||'')+'\nUID: '+(user&&user.uid||'');try{await navigator.clipboard.writeText(t);this.textContent='تم النسخ ✓'}catch(x){var i=app.querySelector('#diagUid');i.select();document.execCommand('copy');this.textContent='انسخ UID يدويًا'}};
 }
 async function loadAccount(){
- // نحتفظ بنسخة ثابتة من المستخدم؛ لا نقرأ user.uid بعد انتظار تحديث الرمز.
  var currentUser=(auth&&auth.currentUser)||user;
- if(!currentUser){
-  user=null;
-  login();
-  return;
- }
+ if(!currentUser){user=null;login();return}
  user=currentUser;
  var uid=currentUser.uid;
  try{
   accountCheckStage='تحديث جلسة تسجيل الدخول';
   await currentUser.getIdToken(true);
-
-  // حساب المدير الأساسي معروف مسبقًا؛ لا نحتاج قراءة مستند platform_admins من المتصفح.
-  // تظل صلاحيات Firestore نفسها هي الحماية الفعلية لعمليات الإدارة.
   isAdmin=(uid==='1QD9jH5k4Fb3DGROZf7offrmLFZ2');
-
-  if(isAdmin){
-   accountCheckStage='تحميل قائمة المطاعم للمدير';
-   adminPanel(currentUser);
-   return;
-  }
-
+  if(isAdmin){accountCheckStage='تحميل قائمة المطاعم للمدير';adminPanel(currentUser);return}
   accountCheckStage='قراءة مستند restaurants/'+uid;
   var d=await db.collection('restaurants').doc(uid).get();
   if(!d.exists){
    app.innerHTML='<div class="card"><h2>الحساب غير مكتمل</h2><p class="err">لم يتم العثور على ملف المطعم. إذا سجلت للتو، استخدم رمز الدعوة بعد توثيق بريدك.</p><button class="ghost" id="out">خروج</button></div>';
-   app.querySelector('#out').onclick=()=>auth.signOut();
-   return;
+   app.querySelector('#out').onclick=()=>auth.signOut();return;
   }
-  var x=d.data();
-  rname=x.name||currentUser.email;
+  var x=d.data();rname=x.name||currentUser.email;
   db.collection('restaurants').doc(uid).update({lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){});
   if(!activeData(x)){
    app.innerHTML='<div class="card"><h1>'+esc(rname)+'</h1><h2>الاشتراك غير نشط</h2><p>لا يمكن استخدام لوحة الكاشير حاليًا. يرجى التواصل مع إدارة Pager لتفعيل الاشتراك أو تجديده.</p><p class="mut">تاريخ الانتهاء: '+dateText(x.subscriptionUntil)+'</p><button class="ghost" id="out">خروج</button></div>';
-   app.querySelector('#out').onclick=()=>auth.signOut();
-   return;
+   app.querySelector('#out').onclick=()=>auth.signOut();return;
   }
-  accountCheckStage='فتح لوحة الكاشير';
-  cashier();
- }catch(e){
-  showFatalAccountError(e);
- }
+  accountCheckStage='فتح لوحة الكاشير';cashier();
+ }catch(e){showFatalAccountError(e)}
 }
 function login(){
  app.innerHTML='';
@@ -117,47 +97,26 @@ function login(){
  v.querySelector('#loginTab').onclick=()=>setMode(false);v.querySelector('#signupTab').onclick=()=>setMode(true);
  go.onclick=async function(){
   var email=v.querySelector('#em').value.trim().toLowerCase(),pw=v.querySelector('#pw').value,name=v.querySelector('#rn').value.trim(),code=v.querySelector('#code').value.trim();
-  er.textContent='';
-  if(!email||!pw){er.textContent='أدخل البريد وكلمة السر';return}
+  er.textContent='';if(!email||!pw){er.textContent='أدخل البريد وكلمة السر';return}
   if(up&&(!name||!code)){er.textContent='أدخل اسم المطعم ورمز الدعوة';return}
   go.disabled=true;
   try{
    if(up){
-    var cred=await auth.createUserWithEmailAndPassword(email,pw);
-    await cred.user.sendEmailVerification();
+    var cred=await auth.createUserWithEmailAndPassword(email,pw);await cred.user.sendEmailVerification();
     app.innerHTML='<div class="card"><h2>تحقق من بريدك الإلكتروني</h2><p>أرسلنا رسالة توثيق إلى <b dir="ltr">'+esc(email)+'</b>.</p><p>افتح الرسالة واضغط رابط التوثيق، ثم ارجع وسجّل الدخول بنفس البريد وكلمة السر ورمز الدعوة لإكمال التسجيل.</p><button id="back">العودة للدخول</button></div>';
     app.querySelector('#back').onclick=function(){auth.signOut().then(login)};return;
    }else{
     accountCheckStage='تسجيل الدخول إلى Firebase';
     var c=await auth.signInWithEmailAndPassword(email,pw);
     if(!c.user.emailVerified){er.textContent='يجب توثيق بريدك من الرسالة المرسلة أولًا.';await auth.signOut();go.disabled=false;return}
-    await c.user.reload();
-    // نعتمد على كائن بيانات تسجيل الدخول نفسه بدل auth.currentUser الذي قد يكون null مؤقتًا.
-    user=c.user;
-    var uid=c.user.uid;
-
-    // تحديد حساب المدير الأساسي محليًا لتجاوز قراءة المستند التي يرفضها Firestore حاليًا.
-    // قواعد Firestore تظل مسؤولة عن السماح أو رفض عمليات الإدارة.
+    await c.user.reload();user=c.user;var uid=c.user.uid;
     if(uid==='1QD9jH5k4Fb3DGROZf7offrmLFZ2'){isAdmin=true;route();return}
-
     accountCheckStage='قراءة مستند المطعم أثناء تسجيل الدخول';
     var rest=await db.collection('restaurants').doc(uid).get();
-    if(!rest.exists){
-      var invitation=v.querySelector('#code').value.trim();
-      if(!invitation){er.textContent='أدخل رمز الدعوة لإكمال تسجيل المطعم.';await auth.signOut();user=null;go.disabled=false;return}
-      er.textContent='';
-      await claimInvitation(invitation,v.querySelector('#rn').value.trim());
-    }
+    if(!rest.exists){var invitation=v.querySelector('#code').value.trim();if(!invitation){er.textContent='أدخل رمز الدعوة لإكمال تسجيل المطعم.';await auth.signOut();user=null;go.disabled=false;return}er.textContent='';await claimInvitation(invitation,v.querySelector('#rn').value.trim())}
     route();
    }
-  }catch(e){
-   if(user&&(e&&e.code==='permission-denied')){
-    showFatalAccountError(e);
-   }else{
-    er.textContent=msg(e);
-    go.disabled=false;
-   }
-  }
+  }catch(e){if(user&&(e&&e.code==='permission-denied'))showFatalAccountError(e);else{er.textContent=msg(e);go.disabled=false}}
  };
 }
 async function claimInvitation(code,name){
@@ -165,8 +124,7 @@ async function claimInvitation(code,name){
  if(!name)throw Error('أدخل اسم المطعم في نموذج التسجيل');
  var ref=db.collection('invitations').doc(code),restRef=db.collection('restaurants').doc(user.uid);
  await db.runTransaction(async function(tx){
-  var snap=await tx.get(ref);
-  if(!snap.exists)throw Error('رمز الدعوة غير صحيح');
+  var snap=await tx.get(ref);if(!snap.exists)throw Error('رمز الدعوة غير صحيح');
   var x=snap.data(),email=String(user.email||'').toLowerCase();
   if(String(x.email||'').toLowerCase()!==email)throw Error('هذه الدعوة مخصصة لبريد إلكتروني آخر');
   if(x.status!=='pending')throw Error('تم استخدام هذه الدعوة أو إلغاؤها');
@@ -229,7 +187,8 @@ function adminPanel(sessionUser){
    '<p>UID من جلسة Firebase: <span dir="ltr">'+esc(currentUid)+'</span></p>'+
    '<p>البريد من جلسة Firebase: <span dir="ltr">'+esc(currentEmail)+'</span></p>'+
    '<p>UID من متغير التطبيق: <span dir="ltr">'+esc(user&&user.uid||'غير متوفر')+'</span></p>'+
-   '<p>مشروع Firebase: <span dir="ltr">'+esc(firebase.app().options.projectId||'غير معروف')+'</span></p>'+\n   '<p>فحص الصلاحيات: <span dir="ltr">'+esc(permissionCheckSummary)+'</span></p></div>'+
+   '<p>مشروع Firebase: <span dir="ltr">'+esc(firebase.app().options.projectId||'غير معروف')+'</span></p>'+
+   '<p>فحص الصلاحيات: <span dir="ltr">'+esc(permissionCheckSummary)+'</span></p></div>'+
    '<button type="button" class="sec" id="retryRestaurants">إعادة المحاولة</button>';
   var retry=list.querySelector('#retryRestaurants');
   if(retry)retry.onclick=function(){adminPanel(adminSessionUser)};
@@ -251,29 +210,12 @@ window.addEventListener('hashchange',route);window.addEventListener('pagehide',s
 loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js')).then(function(){
  firebase.initializeApp({apiKey:"AIzaSyBWHcc8f_8eOwATu_zsqUF2ybgd38Zwz4w",authDomain:"pager-cashier.firebaseapp.com",projectId:"pager-cashier",storageBucket:"pager-cashier.firebasestorage.app",messagingSenderId:"195783471345",appId:"1:195783471345:web:ee1086069050f16b7d3950"});
  auth=firebase.auth();db=firebase.firestore();
- var persistenceTimer=setTimeout(function(){
-  app.innerHTML='<div class="card"><h2>تأخر تهيئة جلسة الدخول</h2><p class="err">المتصفح لم يُكمل تهيئة جلسة Firebase خلال 10 ثوانٍ.</p><button id="retryAuth">إعادة المحاولة</button></div>';
-  var rb=app.querySelector('#retryAuth');if(rb)rb.onclick=function(){location.reload()};
- },10000);
- auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){
-  return auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
- }).then(function(){
+ var persistenceTimer=setTimeout(function(){app.innerHTML='<div class="card"><h2>تأخر تهيئة جلسة الدخول</h2><p class="err">المتصفح لم يُكمل تهيئة جلسة Firebase خلال 10 ثوانٍ.</p><button id="retryAuth">إعادة المحاولة</button></div>';var rb=app.querySelector('#retryAuth');if(rb)rb.onclick=function(){location.reload()}},10000);
+ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){return auth.setPersistence(firebase.auth.Auth.Persistence.NONE)}).then(function(){
   clearTimeout(persistenceTimer);
-  var authTimer=setTimeout(function(){
-   if(app.textContent.indexOf('جارٍ تحميل النظام')!==-1){
-    app.innerHTML='<div class="card"><h2>تأخر استعادة جلسة الدخول</h2><p class="err">Firebase لم يُرسل حالة تسجيل الدخول خلال 10 ثوانٍ.</p><button id="retryAuth">إعادة المحاولة</button></div>';
-    var rb=app.querySelector('#retryAuth');if(rb)rb.onclick=function(){location.reload()};
-   }
-  },10000);
-  auth.onAuthStateChanged(function(u){
-   clearTimeout(authTimer);user=u;
-   if(u){route()}else{isAdmin=false;if(!location.hash.match(/^#c-/))login()}
-  });
- }).catch(function(e){
-  clearTimeout(persistenceTimer);
-  app.innerHTML='<div class="card"><h2>تعذر تهيئة جلسة الدخول</h2><p class="err">'+esc(msg(e))+'</p><button id="retryAuth">إعادة المحاولة</button></div>';
-  var rb=app.querySelector('#retryAuth');if(rb)rb.onclick=function(){location.reload()};
- });
+  var authTimer=setTimeout(function(){if(app.textContent.indexOf('جارٍ تحميل النظام')!==-1){app.innerHTML='<div class="card"><h2>تأخر استعادة جلسة الدخول</h2><p class="err">Firebase لم يُرسل حالة تسجيل الدخول خلال 10 ثوانٍ.</p><button id="retryAuth">إعادة المحاولة</button></div>';var rb=app.querySelector('#retryAuth');if(rb)rb.onclick=function(){location.reload()}}},10000);
+  auth.onAuthStateChanged(function(u){clearTimeout(authTimer);user=u;if(u){route()}else{isAdmin=false;if(!location.hash.match(/^#c-/))login()}});
+ }).catch(function(e){clearTimeout(persistenceTimer);app.innerHTML='<div class="card"><h2>تعذر تهيئة جلسة الدخول</h2><p class="err">'+esc(msg(e))+'</p><button id="retryAuth">إعادة المحاولة</button></div>';var rb=app.querySelector('#retryAuth');if(rb)rb.onclick=function(){location.reload()}});
 }).catch(function(e){app.innerHTML='<div class="card"><h2>تعذر تحميل النظام</h2><p class="err">'+esc(e&&e.message||msg(e))+'</p><p class="mut">تحقق من اتصال الإنترنت، ثم أعد تحميل الصفحة.</p><button id="reloadSystem">إعادة المحاولة</button></div>';var b=app.querySelector('#reloadSystem');if(b)b.onclick=function(){location.reload()}});
 })();
 </script>
